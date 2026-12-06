@@ -19,17 +19,17 @@ Top 3 things a reader would notice:
 
 ## Findings
 
-| ID  | Area        | Finding                                                                             | Location                                       | Severity | Effort | Status                  |
-| --- | ----------- | ----------------------------------------------------------------------------------- | ---------------------------------------------- | -------- | ------ | ----------------------- |
-| A1  | Correctness | `.prettierignore` entry `stacks/*/scripts/...` does not match in a consumer repo    | `core/.prettierignore`, lighthouse-summary.mjs | High     | S      | Fixed                   |
-| A2  | Correctness | `bootstrap.sh` exits 0 before "Done" when npm is missing                            | `bootstrap.sh` (scripts block)                 | Med      | S      | Fixed                   |
-| A3  | Correctness | `sed` replacement breaks when the folder name has `&`, `\` or `\|`                  | `bootstrap.sh` (placeholder fill)              | Low      | S      | Fixed                   |
-| A4  | Docs        | Core dependabot comment names Nuxt                                                  | `core/.github/dependabot.yml:12`               | Low      | S      | Fixed                   |
-| A5  | Config      | The template repo itself has no Dependabot for its workflow actions                 | `.github/`                                     | Med      | S      | Issue #7                |
-| A6  | Robustness  | `--checks "build, lighthouse"` (with a space) creates a check named `" lighthouse"` | `scripts/apply-repo-settings.sh` (`split`)     | Low      | S      | Issue #8                |
-| A7  | Portability | `lighthouserc.json` hard-codes `/` and `/about/`                                    | `stacks/nuxt/lighthouserc.json:5`              | Low      | S      | Issue #9                |
-| A8  | Design      | `/qa-*` and `/codebase-audit` prompts assume "portfolio / interviews" framing       | `core/.claude/commands/*.md`                   | Low      | M      | Intentional (see below) |
-| A9  | Design      | `--if-present` hides a mistyped or missing script name                              | `core/.github/workflows/ci.yml`                | Low      | -      | Intentional (README)    |
+| ID  | Area        | Finding                                                                             | Location                                                                | Severity | Effort | Status                  |
+| --- | ----------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | -------- | ------ | ----------------------- |
+| A1  | Correctness | `.prettierignore` entry `stacks/*/scripts/...` does not match in a consumer repo    | `stacks/nuxt/scripts/lighthouse-summary.mjs` (core ignore has no entry) | High     | S      | Fixed                   |
+| A2  | Correctness | `bootstrap.sh` exits 0 before "Done" when npm is missing                            | `bootstrap.sh` (scripts block)                                          | Med      | S      | Fixed                   |
+| A3  | Correctness | `sed` replacement breaks when the folder name has `&`, `\` or `\|`                  | `bootstrap.sh` (placeholder fill)                                       | Low      | S      | Fixed                   |
+| A4  | Docs        | Core dependabot comment names Nuxt                                                  | `core/.github/dependabot.yml:12`                                        | Low      | S      | Fixed                   |
+| A5  | Config      | The template repo itself has no Dependabot for its workflow actions                 | `.github/`                                                              | Med      | S      | Issue #7                |
+| A6  | Robustness  | `--checks "build, lighthouse"` (with a space) creates a check named `" lighthouse"` | `scripts/apply-repo-settings.sh` (`split`)                              | Low      | S      | Issue #8                |
+| A7  | Portability | `lighthouserc.json` hard-codes `/` and `/about/`                                    | `stacks/nuxt/lighthouserc.json:5`                                       | Low      | S      | Issue #9                |
+| A8  | Design      | `/qa-*` and `/codebase-audit` prompts assume "portfolio / interviews" framing       | `core/.claude/commands/*.md`                                            | Low      | M      | Intentional (see below) |
+| A9  | Design      | `--if-present` hides a mistyped or missing script name                              | `core/.github/workflows/ci.yml`                                         | Low      | -      | Intentional (README)    |
 
 ## Details
 
@@ -41,7 +41,7 @@ ignore line. Verified by bootstrapping Nuxt into a temp folder and running
 `prettier --check scripts`.
 
 **A2.** `command -v npm || { ...; exit 0; }` ended the script before the final
-`Done: N copied` line, which `validate.yml` greps for. Fix: branch instead of exiting.
+`Done: N copied` line, which `validate.yml` greps for. Fix: the script now prints `Partial: ...` with the reason before exiting 0, so it no longer looks like a full success.
 
 **A3.** The project name came from the folder; `a&b` produced garbage in `CLAUDE.md`.
 Fix: escape `&`, `|` and `\` and use `|` as the delimiter. Verified with a folder called `a&b|c`.
@@ -61,7 +61,7 @@ README says scripts a repo does not define are skipped on purpose.
 
 ## Quick wins
 
-A1, A2, A3, A4 (done), then A5, A6.
+A1–A4 (all done), then A5, A6.
 
 ## Strengths
 
