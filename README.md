@@ -43,6 +43,7 @@ bootstrap.sh            Copies core + a stack into a project
    scripts/apply-repo-settings.sh OWNER/REPO                        # CI check "build"
    scripts/apply-repo-settings.sh OWNER/REPO --checks build,lighthouse
    scripts/apply-repo-settings.sh OWNER/REPO --checks none          # no required checks
+   scripts/apply-repo-settings.sh OWNER/REPO --allow-actions-prs    # a workflow opens PRs (changesets)
    scripts/apply-repo-settings.sh OWNER/REPO --dry-run              # print only
    ```
 
