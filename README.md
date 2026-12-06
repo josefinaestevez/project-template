@@ -17,6 +17,7 @@ core/                   Every repo gets these
   CLAUDE.md               Skeleton to fill in
   .gitignore .prettierrc .prettierignore .nvmrc
 stacks/nuxt/            Nuxt (static site): ESLint, tsconfig, Lighthouse CI
+stacks/next/            Next: ESLint, tsconfig, Vitest with coverage, Playwright + E2E workflow
 scripts/
   apply-repo-settings.sh  GitHub settings, ruleset, Dependabot
 bootstrap.sh            Copies core + a stack into a project
@@ -30,7 +31,7 @@ bootstrap.sh            Copies core + a stack into a project
 2. Copy the shared files into it:
 
    ```bash
-   ./bootstrap.sh --stack nuxt --target ../my-app
+   ./bootstrap.sh --stack nuxt --target ../my-app   # or --stack next
    ```
 
    Existing files are skipped, so it's safe to re-run (`--force` overwrites).
@@ -72,8 +73,13 @@ bootstrap.sh            Copies core + a stack into a project
 Create `stacks/<name>/` with the files that only that stack needs, and a
 `stack.json` listing its `scripts` and `devDependencies` (not copied, only
 read by `bootstrap.sh`). Add a stack when a real project needs it, so every
-stack in here has been used at least once. Next and plain JS aren't here yet
-for that reason.
+stack in here has been used at least once. Plain JS isn't here yet
+for that reason. `next` came from veyra and phase: what both repos share is in
+it, while Supabase/pgTAP jobs, signed-in e2e and the `@` path alias (`./src/*`
+in one, `./*` in the other) stay in each repo. The stack assumes `src/`; without it,
+change `paths` in `tsconfig.json`, the alias and `coverage.include` in
+`vitest.config.mts` together. Next-only ignores (`.next`, `next-env.d.ts`, ...) are in
+`core/.gitignore` because bootstrap skips a stack `.gitignore` that would clash with it.
 
 Playwright smoke tests and the built-site link check from my portfolio aren't
 extracted yet: they depend on the site's base path and routes. They move here
