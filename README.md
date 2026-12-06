@@ -61,6 +61,9 @@ bootstrap.sh            Copies core + a stack into a project
   `--checks none`.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped.
+- **Prettier:** double quotes, semicolons, trailing commas (es5), 2 spaces,
+  80 columns. These are the TypeScript/React defaults, so generated code needs
+  no reformatting.
 - **Least privilege:** the default workflow token is read-only; each workflow
   asks for what it needs.
 
@@ -75,6 +78,21 @@ for that reason.
 Playwright smoke tests and the built-site link check from my portfolio aren't
 extracted yet: they depend on the site's base path and routes. They move here
 once a second project needs them.
+
+## Patterns from repos that don't fit a stack
+
+**Publishing an npm package with Changesets** (from `josefinaestevez/ui`, a
+React component library). Not a stack, since it depends on the build tool:
+
+- Contributors add a changeset (`npm run changeset`) to every PR that changes
+  the package; the PR template has a checkbox for it.
+- A release workflow on `main` runs the Changesets action. It opens a "Version
+  Packages" PR, and merging that PR publishes to npm.
+- Publish with npm trusted publishing (OIDC, `id-token: write`), so no npm
+  token is stored. Run the package checks in a separate read-only job that the
+  publishing job needs.
+- The bot-opened Version Packages PR gets no CI, so the repo uses
+  `--checks none` and `--allow-actions-prs` with `scripts/apply-repo-settings.sh`.
 
 ## Checks on this repo
 
