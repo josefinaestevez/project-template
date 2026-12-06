@@ -36,7 +36,8 @@ jobs:
       # coverage drops below the `thresholds` in the Vitest config, if the repo sets any.
       - name: Test
         run: |
-          if npm pkg get scripts.test:coverage | grep -q '"'; then
+          coverage_script="$(npm pkg get scripts.test:coverage)"
+          if [[ "$coverage_script" != "{}" ]]; then
             npm run test:coverage
           else
             npm run --if-present test

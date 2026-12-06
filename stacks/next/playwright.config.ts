@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // A dedicated port, so the tests never hit a dev server already running on 3000.
+// Next allows one `next dev` per project folder: stop your own dev server before `npm run test:e2e`.
 const port = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://127.0.0.1:${port}`;
 const isCI = Boolean(process.env.CI);

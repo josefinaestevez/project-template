@@ -76,7 +76,10 @@ read by `bootstrap.sh`). Add a stack when a real project needs it, so every
 stack in here has been used at least once. Plain JS isn't here yet
 for that reason. `next` came from veyra and phase: what both repos share is in
 it, while Supabase/pgTAP jobs, signed-in e2e and the `@` path alias (`./src/*`
-in one, `./*` in the other) stay in each repo.
+in one, `./*` in the other) stay in each repo. The stack assumes `src/`; without it,
+change `paths` in `tsconfig.json`, the alias and `coverage.include` in
+`vitest.config.mts` together. Next-only ignores (`.next`, `next-env.d.ts`, ...) are in
+`core/.gitignore` because bootstrap skips a stack `.gitignore` that would clash with it.
 
 Playwright smoke tests and the built-site link check from my portfolio aren't
 extracted yet: they depend on the site's base path and routes. They move here
