@@ -45,14 +45,28 @@ done
 
 [[ "$repo" == */* ]] || usage
 
-# "build, lighthouse" must not create a check named " lighthouse", which would
-# never report and block every PR.
-# Only the whitespace around each name goes; spaces inside a job name stay.
-checks="$(printf '%s' "$checks" | sed -e 's/[[:space:]]*,[[:space:]]*/,/g' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-if [[ "$checks" != "none" && ( -z "$checks" || "$checks" == ,* || "$checks" == *, || "$checks" == *,,* || ",$checks," == *,none,* ) ]]; then
-  echo "Invalid --checks value: use a comma-separated list of job names, or only 'none'." >&2
+# Names are newline-separated here (see above). Trim the whitespace around each
+# one, so "build, lighthouse" does not create a check named " lighthouse" that
+# never reports and blocks every PR. Spaces and commas inside a name stay.
+trimmed=""
+count=0
+has_none=false
+while IFS= read -r name; do
+  name="${name#"${name%%[![:space:]]*}"}"
+  name="${name%"${name##*[![:space:]]}"}"
+  if [[ -z "$name" ]]; then
+    echo "Invalid --checks/--check value: empty check name." >&2
+    exit 2
+  fi
+  [[ "$name" == "none" ]] && has_none=true
+  trimmed+="${trimmed:+$'\n'}$name"
+  count=$((count + 1))
+done <<<"$checks"
+if $has_none && [[ $count -gt 1 ]]; then
+  echo "Invalid --checks value: 'none' cannot be combined with other names." >&2
   exit 2
 fi
+checks="$trimmed"
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
