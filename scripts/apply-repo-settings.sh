@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies the standard GitHub settings to a repository. Safe to re-run.
 #
-#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse|none] [--allow-actions-prs] [--dry-run]
+#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]
 #
 # - squash-only merging; the PR title is the commit title and the branch
 #   commits are the body (keeps Co-Authored-By lines)
@@ -18,18 +18,26 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse|none] [--allow-actions-prs] [--dry-run]" >&2
+  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]" >&2
   exit 2
 }
 
 repo=""
-checks="build"
+checks="build"      # newline-separated names, so a name may contain commas
+checks_given=false
 dry_run=false
 actions_prs=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --checks) [[ $# -ge 2 ]] || usage; checks="$2"; shift 2 ;;
+    --checks)
+      [[ $# -ge 2 ]] || usage
+      if $checks_given; then checks+=$'\n'"${2//,/$'\n'}"; else checks="${2//,/$'\n'}"; checks_given=true; fi
+      shift 2 ;;
+    --check)
+      [[ $# -ge 2 ]] || usage
+      if $checks_given; then checks+=$'\n'"$2"; else checks="$2"; checks_given=true; fi
+      shift 2 ;;
     --allow-actions-prs) actions_prs=true; shift ;;
     --dry-run) dry_run=true; shift ;;
     -h|--help) usage ;;
@@ -40,14 +48,30 @@ done
 
 [[ "$repo" == */* ]] || usage
 
-# "build, lighthouse" must not create a check named " lighthouse", which would
-# never report and block every PR.
-# Only the whitespace around each name goes; spaces inside a job name stay.
-checks="$(printf '%s' "$checks" | sed -e 's/[[:space:]]*,[[:space:]]*/,/g' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
-if [[ "$checks" != "none" && ( -z "$checks" || "$checks" == ,* || "$checks" == *, || "$checks" == *,,* || ",$checks," == *,none,* ) ]]; then
-  echo "Invalid --checks value: use a comma-separated list of job names, or only 'none'." >&2
+# Names are newline-separated here (see above). Trim the whitespace around each
+# one, so "build, lighthouse" does not create a check named " lighthouse" that
+# never reports and blocks every PR. Spaces and commas inside a name stay.
+trimmed=""
+count=0
+has_none=false
+while IFS= read -r name; do
+  name="${name#"${name%%[![:space:]]*}"}"
+  name="${name%"${name##*[![:space:]]}"}"
+  if [[ -z "$name" ]]; then
+    echo "Invalid check list: empty check name." >&2
+    exit 2
+  fi
+  # The same name given twice (e.g. --checks build --check build) counts once.
+  [[ $'\n'"$trimmed"$'\n' == *$'\n'"$name"$'\n'* ]] && continue
+  [[ "$name" == "none" ]] && has_none=true
+  trimmed+="${trimmed:+$'\n'}$name"
+  count=$((count + 1))
+done <<<"$checks"
+if $has_none && [[ $count -gt 1 ]]; then
+  echo "Invalid check list: 'none' means no required checks and cannot be combined with other names." >&2
   exit 2
 fi
+checks="$trimmed"
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
@@ -77,7 +101,7 @@ echo "Workflow token: read-only (Actions may open PRs: $actions_prs)"
 api -X PUT "repos/$repo/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews="$actions_prs"
 
-echo "Ruleset '$ruleset_name' (required checks: $checks)"
+echo "Ruleset '$ruleset_name' (required checks: ${checks//$'\n'/, })"
 body="$(jq -n --arg name "$ruleset_name" --arg checks "$checks" '{
   name: $name,
   target: "branch",
@@ -96,7 +120,7 @@ body="$(jq -n --arg name "$ruleset_name" --arg checks "$checks" '{
   ] + (if $checks == "none" then [] else [
     { type: "required_status_checks", parameters: {
         strict_required_status_checks_policy: false,
-        required_status_checks: ($checks | split(",") | map({ context: . })) } }
+        required_status_checks: ($checks | split("\n") | map({ context: . })) } }
   ] end)
 }')"
 
