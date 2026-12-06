@@ -30,7 +30,10 @@ actions_prs=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --checks) [[ $# -ge 2 ]] || usage; checks="${2//,/$'\n'}"; checks_given=true; shift 2 ;;
+    --checks)
+      [[ $# -ge 2 ]] || usage
+      if $checks_given; then checks+=$'\n'"${2//,/$'\n'}"; else checks="${2//,/$'\n'}"; checks_given=true; fi
+      shift 2 ;;
     --check)
       [[ $# -ge 2 ]] || usage
       if $checks_given; then checks+=$'\n'"$2"; else checks="$2"; checks_given=true; fi
@@ -55,15 +58,17 @@ while IFS= read -r name; do
   name="${name#"${name%%[![:space:]]*}"}"
   name="${name%"${name##*[![:space:]]}"}"
   if [[ -z "$name" ]]; then
-    echo "Invalid --checks/--check value: empty check name." >&2
+    echo "Invalid check list: empty check name." >&2
     exit 2
   fi
+  # The same name given twice (e.g. --checks build --check build) counts once.
+  [[ $'\n'"$trimmed"$'\n' == *$'\n'"$name"$'\n'* ]] && continue
   [[ "$name" == "none" ]] && has_none=true
   trimmed+="${trimmed:+$'\n'}$name"
   count=$((count + 1))
 done <<<"$checks"
 if $has_none && [[ $count -gt 1 ]]; then
-  echo "Invalid --checks value: 'none' cannot be combined with other names." >&2
+  echo "Invalid check list: 'none' means no required checks and cannot be combined with other names." >&2
   exit 2
 fi
 checks="$trimmed"
