@@ -32,4 +32,12 @@ jobs:
       - run: npm run --if-present format:check
       - run: npm run --if-present typecheck
       - run: npm run --if-present build
-      - run: npm run --if-present test
+      # Stacks with Vitest coverage define `test:coverage`; it fails when
+      # coverage drops below the thresholds in the Vitest config.
+      - name: Test
+        run: |
+          if npm pkg get scripts.test:coverage | grep -q '"'; then
+            npm run test:coverage
+          else
+            npm run --if-present test
+          fi
