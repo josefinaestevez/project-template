@@ -63,7 +63,8 @@ copy_tree() {
     cp -p "$file" "$dest"
     # Fill the placeholder in text templates.
     if [[ "$rel" == "CLAUDE.md" || "$rel" == "README.md" ]]; then
-      sed "s|{{PROJECT_NAME}}|$escaped_name|g" "$dest" >"$dest.tmp" && mv "$dest.tmp" "$dest"
+      # Write back into the same file so its mode bits are kept.
+      sed "s|{{PROJECT_NAME}}|$escaped_name|g" "$dest" >"$dest.tmp" && cat "$dest.tmp" >"$dest" && rm "$dest.tmp"
     fi
     echo "  copy   $rel"
     copied=$((copied + 1))
@@ -82,7 +83,7 @@ stack_pkg="$root/stacks/$stack/stack.json"
 if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
   if ! command -v npm >/dev/null; then
     echo "npm not found: add the scripts and devDependencies from stacks/$stack/stack.json by hand." >&2
-    echo "Done: $copied copied, $skipped skipped (package.json not updated)."
+    echo "Partial: $copied copied, $skipped skipped; package.json was not updated."
     exit 0
   fi
   echo "Scripts -> package.json"

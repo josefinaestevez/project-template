@@ -41,7 +41,7 @@ ignore line. Verified by bootstrapping Nuxt into a temp folder and running
 `prettier --check scripts`.
 
 **A2.** `command -v npm || { ...; exit 0; }` ended the script before the final
-`Done: N copied` line, which `validate.yml` greps for. Fix: branch instead of exiting.
+`Done: N copied` line, which `validate.yml` greps for. Fix: the script now prints `Partial: ...` with the reason before exiting 0, so it no longer looks like a full success.
 
 **A3.** The project name came from the folder; `a&b` produced garbage in `CLAUDE.md`.
 Fix: escape `&`, `|` and `\` and use `|` as the delimiter. Verified with a folder called `a&b|c`.
