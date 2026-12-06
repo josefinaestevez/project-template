@@ -3,7 +3,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
-    // Point "@" at your source root: "./src" or "." (match `paths` in tsconfig.json).
+    // Point "@" at your source root: "./src" or "." (and add the same `paths` entry to tsconfig.json).
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   test: {
