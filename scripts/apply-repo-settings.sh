@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies the standard GitHub settings to a repository. Safe to re-run.
 #
-#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse] [--dry-run]
+#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse|none] [--dry-run]
 #
 # - squash-only merging; the PR title is the commit title and the branch
 #   commits are the body (keeps Co-Authored-By lines)
@@ -9,13 +9,14 @@
 # - Dependabot alerts and security updates on
 # - the default workflow token is read-only and Actions can't approve PRs
 # - a ruleset on the default branch: no deletion, no force-push, PRs required,
-#   and the given status checks must pass
+#   and the given status checks must pass (`--checks none` skips that rule,
+#   for repos whose PRs don't all get CI, such as bot-opened release PRs)
 #
 # Needs the gh CLI, logged in with admin rights on the repository.
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse] [--dry-run]" >&2
+  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse|none] [--dry-run]" >&2
   exit 2
 }
 
@@ -78,11 +79,12 @@ body="$(jq -n --arg name "$ruleset_name" --arg checks "$checks" '{
         require_code_owner_review: false,
         require_last_push_approval: false,
         required_approving_review_count: 0,
-        required_review_thread_resolution: false } },
+        required_review_thread_resolution: false } }
+  ] + (if $checks == "none" then [] else [
     { type: "required_status_checks", parameters: {
         strict_required_status_checks_policy: false,
         required_status_checks: ($checks | split(",") | map({ context: . })) } }
-  ]
+  ] end)
 }')"
 
 existing_id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$ruleset_name\") | .id")"
