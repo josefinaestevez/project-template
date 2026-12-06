@@ -1,31 +1,36 @@
 #!/usr/bin/env bash
 # Applies the standard GitHub settings to a repository. Safe to re-run.
 #
-#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse] [--dry-run]
+#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse|none] [--allow-actions-prs] [--dry-run]
 #
 # - squash-only merging; the PR title is the commit title and the branch
 #   commits are the body (keeps Co-Authored-By lines)
 # - merged branches are deleted; wiki and projects are off
 # - Dependabot alerts and security updates on
-# - the default workflow token is read-only and Actions can't approve PRs
+# - the default workflow token is read-only and Actions can't create or approve
+#   PRs (`--allow-actions-prs` keeps that on, for repos where a workflow opens
+#   PRs, such as changesets or release-please)
 # - a ruleset on the default branch: no deletion, no force-push, PRs required,
-#   and the given status checks must pass
+#   and the given status checks must pass (`--checks none` skips that rule,
+#   for repos whose PRs don't all get CI, such as bot-opened release PRs)
 #
 # Needs the gh CLI, logged in with admin rights on the repository.
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse] [--dry-run]" >&2
+  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse|none] [--allow-actions-prs] [--dry-run]" >&2
   exit 2
 }
 
 repo=""
 checks="build"
 dry_run=false
+actions_prs=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --checks) [[ $# -ge 2 ]] || usage; checks="$2"; shift 2 ;;
+    --allow-actions-prs) actions_prs=true; shift ;;
     --dry-run) dry_run=true; shift ;;
     -h|--help) usage ;;
     -*) echo "Unknown option: $1" >&2; usage ;;
@@ -59,9 +64,9 @@ echo "Dependabot alerts and security updates"
 api -X PUT "repos/$repo/vulnerability-alerts"
 api -X PUT "repos/$repo/automated-security-fixes"
 
-echo "Workflow token: read-only, no PR approvals"
+echo "Workflow token: read-only (Actions may open PRs: $actions_prs)"
 api -X PUT "repos/$repo/actions/permissions/workflow" \
-  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews="$actions_prs"
 
 echo "Ruleset '$ruleset_name' (required checks: $checks)"
 body="$(jq -n --arg name "$ruleset_name" --arg checks "$checks" '{
@@ -78,11 +83,12 @@ body="$(jq -n --arg name "$ruleset_name" --arg checks "$checks" '{
         require_code_owner_review: false,
         require_last_push_approval: false,
         required_approving_review_count: 0,
-        required_review_thread_resolution: false } },
+        required_review_thread_resolution: false } }
+  ] + (if $checks == "none" then [] else [
     { type: "required_status_checks", parameters: {
         strict_required_status_checks_policy: false,
         required_status_checks: ($checks | split(",") | map({ context: . })) } }
-  ]
+  ] end)
 }')"
 
 existing_id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$ruleset_name\") | .id")"

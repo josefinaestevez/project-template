@@ -42,6 +42,8 @@ bootstrap.sh            Copies core + a stack into a project
    ```bash
    scripts/apply-repo-settings.sh OWNER/REPO                        # CI check "build"
    scripts/apply-repo-settings.sh OWNER/REPO --checks build,lighthouse
+   scripts/apply-repo-settings.sh OWNER/REPO --checks none          # no required checks
+   scripts/apply-repo-settings.sh OWNER/REPO --allow-actions-prs    # a workflow opens PRs (changesets)
    scripts/apply-repo-settings.sh OWNER/REPO --dry-run              # print only
    ```
 
@@ -55,6 +57,8 @@ bootstrap.sh            Copies core + a stack into a project
   lines are kept.
 - **A ruleset on the default branch:** no deletion, no force-push, PRs
   required, and the CI job `build` (plus `lighthouse` for sites) must pass.
+  Repos whose bot-opened PRs get no CI skip the required checks with
+  `--checks none`.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped.
 - **Least privilege:** the default workflow token is read-only; each workflow
