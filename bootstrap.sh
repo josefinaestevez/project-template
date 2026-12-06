@@ -43,6 +43,8 @@ done
 mkdir -p "$target"
 target="$(cd "$target" && pwd)"
 project_name="$(basename "$target")"
+# Escape what sed treats specially in a replacement (same result on bash 3.2 and 5.x).
+escaped_name="$(printf '%s' "$project_name" | sed 's/[&|\\]/\\&/g')"
 copied=0
 skipped=0
 
@@ -61,7 +63,7 @@ copy_tree() {
     cp -p "$file" "$dest"
     # Fill the placeholder in text templates.
     if [[ "$rel" == "CLAUDE.md" || "$rel" == "README.md" ]]; then
-      sed "s|{{PROJECT_NAME}}|${project_name//[&|\\]/\\&}|g" "$dest" >"$dest.tmp" && mv "$dest.tmp" "$dest"
+      sed "s|{{PROJECT_NAME}}|$escaped_name|g" "$dest" >"$dest.tmp" && mv "$dest.tmp" "$dest"
     fi
     echo "  copy   $rel"
     copied=$((copied + 1))
