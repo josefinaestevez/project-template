@@ -42,7 +42,7 @@ Build a checklist scoped to the change. Skip categories that don't apply, and sa
 - Mark the rest as **manual**, with clear steps I can follow in a few minutes.
 
 ## Output
-Save the plan and results to `docs/qa/<yyyy-mm-dd>-<feature-slug>.md` and summarize in chat:
+Save the plan and results to `docs/qa/<yyyy-mm-dd>-<feature-slug>.md` (then run `npx prettier --write` on it so `format:check` passes in CI) and summarize in chat:
 1. **Verdict**: ✅ Ready to deploy / ⚠️ Deploy with known issues / ❌ Not ready, with one-line reason.
 2. **Automated checks** results.
 3. **Test cases table**: `ID | Scenario | Priority | Type (auto/manual) | Status (pass/fail/not run)`.
