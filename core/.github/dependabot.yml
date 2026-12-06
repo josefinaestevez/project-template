@@ -6,7 +6,7 @@ updates:
     schedule:
       interval: monthly
     commit-message:
-      prefix: 'chore'
+      prefix: "chore"
 
   # npm: one grouped PR per month for minor and patch updates. Major versions
   # (Nuxt, ESLint, TypeScript) arrive as their own PRs, to review one by one.
@@ -15,7 +15,7 @@ updates:
     schedule:
       interval: monthly
     commit-message:
-      prefix: 'chore'
+      prefix: "chore"
     groups:
       minor-and-patch:
         update-types:
