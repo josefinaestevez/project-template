@@ -79,9 +79,12 @@ copy_tree "$root/stacks/$stack"
 # Scripts are added to the target's package.json only when missing; the
 # dependencies are printed, not installed.
 stack_pkg="$root/stacks/$stack/stack.json"
-if [[ -f "$stack_pkg" && -f "$target/package.json" ]] && ! command -v npm >/dev/null; then
-  echo "npm not found: add the scripts and devDependencies from stacks/$stack/stack.json by hand." >&2
-elif [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
+if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
+  if ! command -v npm >/dev/null; then
+    echo "npm not found: add the scripts and devDependencies from stacks/$stack/stack.json by hand." >&2
+    echo "Done: $copied copied, $skipped skipped (package.json not updated)."
+    exit 0
+  fi
   echo "Scripts -> package.json"
   while IFS=$'\t' read -r name cmd; do
     current="$(cd "$target" && npm pkg get "scripts.$name" | tr -d '{}"')"
