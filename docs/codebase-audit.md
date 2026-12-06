@@ -27,7 +27,7 @@ Top 3 things a reader would notice:
 | A4  | Docs        | Core dependabot comment names Nuxt                                                  | `core/.github/dependabot.yml:12`                                        | Low      | S      | Fixed                   |
 | A5  | Config      | The template repo itself has no Dependabot for its workflow actions                 | `.github/`                                                              | Med      | S      | Fixed (#7)              |
 | A6  | Robustness  | `--checks "build, lighthouse"` (with a space) creates a check named `" lighthouse"` | `scripts/apply-repo-settings.sh` (`split`)                              | Low      | S      | Fixed (#8)              |
-| A7  | Portability | `lighthouserc.json` hard-codes `/` and `/about/`                                    | `stacks/nuxt/lighthouserc.json:5`                                       | Low      | S      | Fixed (#9)              |
+| A7  | Portability | `lighthouserc.json` hard-codes `/` and `/about/`                                    | `stacks/nuxt/lighthouserc.json:5`                                       | Low      | S      | Documented (#9)         |
 | A8  | Design      | `/qa-*` and `/codebase-audit` prompts assume "portfolio / interviews" framing       | `core/.claude/commands/*.md`                                            | Low      | M      | Intentional (see below) |
 | A9  | Design      | `--if-present` hides a mistyped or missing script name                              | `core/.github/workflows/ci.yml`                                         | Low      | -      | Intentional (README)    |
 
@@ -61,7 +61,7 @@ README says scripts a repo does not define are skipped on purpose.
 
 ## Quick wins
 
-A1–A4 (all done), then A5, A6.
+A1–A7, all done (A7 is documented, not made configurable).
 
 ## Strengths
 

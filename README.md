@@ -51,8 +51,9 @@ bootstrap.sh            Copies core + a stack into a project
 ### The Nuxt stack's Lighthouse job
 
 `stacks/nuxt/lighthouserc.json` checks `/` and `/about/`. Edit the `url` list to
-the pages of the new site (a missing page fails the job), and set `BASE_PATH` in
-`.github/workflows/lighthouse.yml` if the site is served under a sub-path.
+the pages of the new site (a missing page fails the job). For a site served under a
+sub-path, set `BASE_PATH` in `.github/workflows/lighthouse.yml` and put the same
+prefix in those URLs.
 
 ## The conventions it sets
 
