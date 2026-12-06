@@ -1,0 +1,83 @@
+# project-template
+
+The shared setup for my repositories: Claude Code commands, GitHub workflows,
+Dependabot, formatting config and a script that applies the same repository
+settings everywhere. Start a new project from it, and every repo behaves the
+same way.
+
+It's consistent in **process**, not in stack: the same checks, merge rules and
+commands for Nuxt, Next or plain JS. What differs is in `stacks/`.
+
+## What's in it
+
+```
+core/                   Every repo gets these
+  .claude/commands/       /codebase-audit, /qa-app, /qa-feature
+  .github/                dependabot.yml, CI, weekly link check, PR template
+  CLAUDE.md               Skeleton to fill in
+  .gitignore .prettierrc .prettierignore .nvmrc
+stacks/nuxt/            Nuxt (static site): ESLint, tsconfig, Lighthouse CI
+scripts/
+  apply-repo-settings.sh  GitHub settings, ruleset, Dependabot
+bootstrap.sh            Copies core + a stack into a project
+```
+
+## Use it for a new project
+
+1. Create the repo from this template ("Use this template" on GitHub, or
+   `gh repo create my-app --template josefinaestevez/project-template`), or
+   work in an existing folder.
+2. Copy the shared files into it:
+
+   ```bash
+   ./bootstrap.sh --stack nuxt --target ../my-app
+   ```
+
+   Existing files are skipped, so it's safe to re-run (`--force` overwrites).
+   Scripts missing from `package.json` are added, and the dev dependencies the
+   stack needs are printed.
+
+3. Apply the GitHub settings once the repo exists:
+
+   ```bash
+   scripts/apply-repo-settings.sh OWNER/REPO                        # CI check "build"
+   scripts/apply-repo-settings.sh OWNER/REPO --checks build,lighthouse
+   scripts/apply-repo-settings.sh OWNER/REPO --dry-run              # print only
+   ```
+
+## The conventions it sets
+
+- **Same script names in every repo:** `lint`, `format:check`, `typecheck`,
+  `build`, `test`. The CI workflow and the Claude commands call these names, so
+  one workflow fits any stack. Scripts a repo doesn't define are skipped.
+- **Squash-only merges.** The PR title is the commit title, written as a
+  conventional commit; the branch commits go in the body, so `Co-Authored-By`
+  lines are kept.
+- **A ruleset on the default branch:** no deletion, no force-push, PRs
+  required, and the CI job `build` (plus `lighthouse` for sites) must pass.
+- **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
+  grouped.
+- **Least privilege:** the default workflow token is read-only; each workflow
+  asks for what it needs.
+
+## Adding a stack
+
+Create `stacks/<name>/` with the files that only that stack needs, and a
+`stack.json` listing its `scripts` and `devDependencies` (not copied, only
+read by `bootstrap.sh`). Add a stack when a real project needs it, so every
+stack in here has been used at least once. Next and plain JS aren't here yet
+for that reason.
+
+Playwright smoke tests and the built-site link check from my portfolio aren't
+extracted yet: they depend on the site's base path and routes. They move here
+once a second project needs them.
+
+## Checks on this repo
+
+`.github/workflows/validate.yml` runs ShellCheck on the scripts, Prettier, and a
+bootstrap into an empty folder for every stack (twice, to prove it's
+idempotent).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

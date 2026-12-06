@@ -1,0 +1,48 @@
+# CLAUDE.md
+
+{{PROJECT_NAME}}: <one line on what it is and where it runs>. See `README.md`.
+
+## Stack
+
+- <framework and version>
+- <styling, lint, format>
+- Deployed by <workflow> from the default branch.
+
+## Run, test, build
+
+```sh
+npm install
+npm run dev
+npm run lint
+npm run format:check
+npm run typecheck
+npm run build
+npm test
+```
+
+Every repo exposes these script names so CI (`.github/workflows/ci.yml`) and the
+Claude commands work the same everywhere. Scripts a repo doesn't need can be
+left out.
+
+## Structure
+
+```
+<folder>/   <what lives there>
+```
+
+## Conventions
+
+- Prettier: single quotes, no semicolons, trailing commas (es5), 2 spaces, 80 columns.
+- Commits and PR titles are conventional commits (`feat:`, `fix:`, `chore:`, ...). PRs are squash-merged, so the PR title becomes the commit title.
+- Documentation, commit messages and issues are in English.
+- Never commit secrets; keep an `.env.example` for templates.
+
+## Workflow
+
+Claude Code commands live in `.claude/commands/`:
+
+- `/qa-feature <description>`: run before every deploy.
+- `/qa-app`: full QA pass before releases or sharing the project.
+- `/codebase-audit [path]`: periodic code-quality review.
+
+Reports are saved in `docs/codebase-audit.md` and `docs/qa/`.

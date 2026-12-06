@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Applies the standard GitHub settings to a repository. Safe to re-run.
+#
+#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse] [--dry-run]
+#
+# - squash-only merging; the PR title is the commit title and the branch
+#   commits are the body (keeps Co-Authored-By lines)
+# - merged branches are deleted; wiki and projects are off
+# - Dependabot alerts and security updates on
+# - the default workflow token is read-only and Actions can't approve PRs
+# - a ruleset on the default branch: no deletion, no force-push, PRs required,
+#   and the given status checks must pass
+#
+# Needs the gh CLI, logged in with admin rights on the repository.
+set -euo pipefail
+
+usage() {
+  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse] [--dry-run]" >&2
+  exit 2
+}
+
+repo=""
+checks="build"
+dry_run=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --checks) [[ $# -ge 2 ]] || usage; checks="$2"; shift 2 ;;
+    --dry-run) dry_run=true; shift ;;
+    -h|--help) usage ;;
+    -*) echo "Unknown option: $1" >&2; usage ;;
+    *) [[ -z "$repo" ]] || usage; repo="$1"; shift ;;
+  esac
+done
+
+[[ "$repo" == */* ]] || usage
+command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
+command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
+
+# Runs a gh api call, or only prints it with --dry-run.
+api() {
+  if $dry_run; then
+    echo "[dry-run] gh api $*"
+  else
+    gh api "$@" --silent
+  fi
+}
+
+default_branch="$(gh api "repos/$repo" --jq .default_branch)"
+ruleset_name="$default_branch protection"
+
+echo "Repository settings for $repo"
+api -X PATCH "repos/$repo" \
+  -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false \
+  -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=COMMIT_MESSAGES \
+  -F delete_branch_on_merge=true -F has_wiki=false -F has_projects=false
+
+echo "Dependabot alerts and security updates"
+api -X PUT "repos/$repo/vulnerability-alerts"
+api -X PUT "repos/$repo/automated-security-fixes"
+
+echo "Workflow token: read-only, no PR approvals"
+api -X PUT "repos/$repo/actions/permissions/workflow" \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+
+echo "Ruleset '$ruleset_name' (required checks: $checks)"
+body="$(jq -n --arg name "$ruleset_name" --arg checks "$checks" '{
+  name: $name,
+  target: "branch",
+  enforcement: "active",
+  conditions: { ref_name: { include: ["~DEFAULT_BRANCH"], exclude: [] } },
+  rules: [
+    { type: "deletion" },
+    { type: "non_fast_forward" },
+    { type: "pull_request", parameters: {
+        allowed_merge_methods: ["squash"],
+        dismiss_stale_reviews_on_push: false,
+        require_code_owner_review: false,
+        require_last_push_approval: false,
+        required_approving_review_count: 0,
+        required_review_thread_resolution: false } },
+    { type: "required_status_checks", parameters: {
+        strict_required_status_checks_policy: false,
+        required_status_checks: ($checks | split(",") | map({ context: . })) } }
+  ]
+}')"
+
+existing_id="$(gh api "repos/$repo/rulesets" --jq ".[] | select(.name == \"$ruleset_name\") | .id")"
+if [[ -n "$existing_id" ]]; then
+  echo "  updating ruleset $existing_id"
+  if $dry_run; then
+    echo "[dry-run] gh api -X PUT repos/$repo/rulesets/$existing_id"
+  else
+    gh api -X PUT "repos/$repo/rulesets/$existing_id" --input - --silent <<<"$body"
+  fi
+else
+  echo "  creating ruleset"
+  if $dry_run; then
+    echo "[dry-run] gh api -X POST repos/$repo/rulesets"
+  else
+    gh api -X POST "repos/$repo/rulesets" --input - --silent <<<"$body"
+  fi
+fi
+
+echo "Done."

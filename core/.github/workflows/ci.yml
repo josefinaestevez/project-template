@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The job name `build` is the required status check set by
+  # scripts/apply-repo-settings.sh. Every repo exposes the same npm script
+  # names (see README), so this one workflow fits any stack; scripts a repo
+  # doesn't define are skipped by `--if-present`.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run --if-present lint
+      - run: npm run --if-present format:check
+      - run: npm run --if-present typecheck
+      - run: npm run --if-present build
+      - run: npm run --if-present test

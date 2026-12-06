@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Copies the shared setup into a project. Safe to re-run: files that already
+# exist are left alone unless you pass --force.
+#
+#   ./bootstrap.sh --stack nuxt [--target DIR] [--force]
+#   ./bootstrap.sh --list
+#
+# Then, for GitHub settings (rulesets, squash-only, Dependabot):
+#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse]
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")" && pwd)"
+stack=""
+target="."
+force=false
+
+usage() {
+  echo "Usage: $0 --stack <name> [--target DIR] [--force] | --list" >&2
+  exit 2
+}
+
+list_stacks() {
+  find "$root/stacks" -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --stack) [[ $# -ge 2 ]] || usage; stack="$2"; shift 2 ;;
+    --target) [[ $# -ge 2 ]] || usage; target="$2"; shift 2 ;;
+    --force) force=true; shift ;;
+    --list) list_stacks; exit 0 ;;
+    -h|--help) usage ;;
+    *) echo "Unknown option: $1" >&2; usage ;;
+  esac
+done
+
+[[ -n "$stack" ]] || usage
+[[ -d "$root/stacks/$stack" ]] || {
+  echo "Unknown stack '$stack'. Available: $(list_stacks | tr '\n' ' ')" >&2
+  exit 1
+}
+
+mkdir -p "$target"
+target="$(cd "$target" && pwd)"
+project_name="$(basename "$target")"
+copied=0
+skipped=0
+
+# Copies every file under $1 into the target, keeping relative paths.
+copy_tree() {
+  local src="$1" file rel dest
+  while IFS= read -r -d '' file; do
+    rel="${file#"$src"/}"
+    dest="$target/$rel"
+    if [[ -e "$dest" && "$force" == false ]]; then
+      echo "  skip   $rel (exists)"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    mkdir -p "$(dirname "$dest")"
+    cp -p "$file" "$dest"
+    # Fill the placeholder in text templates.
+    if [[ "$rel" == "CLAUDE.md" || "$rel" == "README.md" ]]; then
+      sed "s#{{PROJECT_NAME}}#$project_name#g" "$dest" >"$dest.tmp" && mv "$dest.tmp" "$dest"
+    fi
+    echo "  copy   $rel"
+    copied=$((copied + 1))
+  done < <(find "$src" -type f ! -name .DS_Store ! -name stack.json -print0 | sort -z)
+}
+
+echo "Core files -> $target"
+copy_tree "$root/core"
+echo "Stack '$stack' -> $target"
+copy_tree "$root/stacks/$stack"
+
+# Stack scripts and dependencies are declared in stacks/<stack>/stack.json.
+# Scripts are added to the target's package.json only when missing; the
+# dependencies are printed, not installed.
+stack_pkg="$root/stacks/$stack/stack.json"
+if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
+  command -v npm >/dev/null || { echo "npm not found; skipping package.json scripts" >&2; exit 0; }
+  echo "Scripts -> package.json"
+  while IFS=$'\t' read -r name cmd; do
+    current="$(cd "$target" && npm pkg get "scripts.$name" | tr -d '{}"')"
+    if [[ -z "$current" || "$force" == true ]]; then
+      (cd "$target" && npm pkg set "scripts.$name=$cmd")
+      echo "  set    scripts.$name"
+    else
+      echo "  skip   scripts.$name (exists)"
+    fi
+  done < <(node -e '
+    const s = require(process.argv[1]).scripts || {}
+    for (const [k, v] of Object.entries(s)) console.log(k + "\t" + v)
+  ' "$stack_pkg")
+  deps="$(node -e 'console.log(Object.keys(require(process.argv[1]).devDependencies || {}).join(" "))' "$stack_pkg")"
+  [[ -z "$deps" ]] || echo "Install the dev dependencies: npm install -D $deps"
+elif [[ -f "$stack_pkg" ]]; then
+  echo "No package.json in $target: add the scripts and devDependencies from stacks/$stack/stack.json by hand."
+fi
+
+echo "Done: $copied copied, $skipped skipped."
