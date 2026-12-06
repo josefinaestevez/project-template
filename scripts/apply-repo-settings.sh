@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Applies the standard GitHub settings to a repository. Safe to re-run.
 #
-#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]
+#   scripts/apply-repo-settings.sh OWNER/REPO [--checks check,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]
 #
 # - squash-only merging; the PR title is the commit title and the branch
 #   commits are the body (keeps Co-Authored-By lines)
@@ -18,12 +18,12 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 OWNER/REPO [--checks build,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]" >&2
+  echo "Usage: $0 OWNER/REPO [--checks check,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]" >&2
   exit 2
 }
 
 repo=""
-checks="build"      # newline-separated names, so a name may contain commas
+checks="check"      # newline-separated names, so a name may contain commas
 checks_given=false
 dry_run=false
 actions_prs=false
@@ -49,7 +49,7 @@ done
 [[ "$repo" == */* ]] || usage
 
 # Names are newline-separated here (see above). Trim the whitespace around each
-# one, so "build, lighthouse" does not create a check named " lighthouse" that
+# one, so "unit, e2e" does not create a check named " e2e" that
 # never reports and blocks every PR. Spaces and commas inside a name stay.
 trimmed=""
 count=0
@@ -61,7 +61,7 @@ while IFS= read -r name; do
     echo "Invalid check list: empty check name." >&2
     exit 2
   fi
-  # The same name given twice (e.g. --checks build --check build) counts once.
+  # The same name given twice (e.g. --checks unit,e2e --check unit) counts once.
   [[ $'\n'"$trimmed"$'\n' == *$'\n'"$name"$'\n'* ]] && continue
   [[ "$name" == "none" ]] && has_none=true
   trimmed+="${trimmed:+$'\n'}$name"
