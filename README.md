@@ -61,9 +61,9 @@ bootstrap.sh            Copies core + a stack into a project
   `--checks none`.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped.
-- **Prettier:** double quotes, semicolons, trailing commas (es5), 2 spaces,
-  80 columns. These are the TypeScript/React defaults, so generated code needs
-  no reformatting.
+- **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
+  generated code needs no reformatting), trailing commas (es5), 2 spaces, 120
+  columns.
 - **Least privilege:** the default workflow token is read-only; each workflow
   asks for what it needs.
 
