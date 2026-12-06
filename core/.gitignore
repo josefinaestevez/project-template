@@ -15,8 +15,13 @@ playwright-report
 test-results
 *.tsbuildinfo
 next-env.d.ts
-.nuxt
+
+# Nuxt (stacks/nuxt)
+/.nuxt
+/.output
+/.data
 nuxt.d.ts
-.output
-.lighthouse
-.lighthouseci
+
+# Lighthouse CI (stacks/nuxt)
+/.lighthouse
+/.lighthouseci
