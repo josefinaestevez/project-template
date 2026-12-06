@@ -49,7 +49,7 @@ done
 [[ "$repo" == */* ]] || usage
 
 # Names are newline-separated here (see above). Trim the whitespace around each
-# one, so "check, lighthouse" does not create a check named " lighthouse" that
+# one, so "unit, e2e" does not create a check named " e2e" that
 # never reports and blocks every PR. Spaces and commas inside a name stay.
 trimmed=""
 count=0
@@ -61,7 +61,7 @@ while IFS= read -r name; do
     echo "Invalid check list: empty check name." >&2
     exit 2
   fi
-  # The same name given twice (e.g. --checks check --check check) counts once.
+  # The same name given twice (e.g. --checks unit,e2e --check unit) counts once.
   [[ $'\n'"$trimmed"$'\n' == *$'\n'"$name"$'\n'* ]] && continue
   [[ "$name" == "none" ]] && has_none=true
   trimmed+="${trimmed:+$'\n'}$name"

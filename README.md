@@ -49,6 +49,10 @@ bootstrap.sh            Copies core + a stack into a project
    scripts/apply-repo-settings.sh OWNER/REPO --dry-run              # print only
    ```
 
+   The required check is the job name in `.github/workflows/ci.yml` (`check`). If
+   you rename that job, or a repo still requires the old name `build`, run the
+   script again with the new names in the same change as the workflow.
+
 ### The Nuxt stack's Lighthouse job
 
 `stacks/nuxt/lighthouserc.json` checks `/` and `/about/`. Edit the `url` list to
