@@ -61,7 +61,7 @@ copy_tree() {
     cp -p "$file" "$dest"
     # Fill the placeholder in text templates.
     if [[ "$rel" == "CLAUDE.md" || "$rel" == "README.md" ]]; then
-      sed "s#{{PROJECT_NAME}}#$project_name#g" "$dest" >"$dest.tmp" && mv "$dest.tmp" "$dest"
+      sed "s|{{PROJECT_NAME}}|${project_name//[&|\\]/\\&}|g" "$dest" >"$dest.tmp" && mv "$dest.tmp" "$dest"
     fi
     echo "  copy   $rel"
     copied=$((copied + 1))
@@ -77,8 +77,9 @@ copy_tree "$root/stacks/$stack"
 # Scripts are added to the target's package.json only when missing; the
 # dependencies are printed, not installed.
 stack_pkg="$root/stacks/$stack/stack.json"
-if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
-  command -v npm >/dev/null || { echo "npm not found; skipping package.json scripts" >&2; exit 0; }
+if [[ -f "$stack_pkg" && -f "$target/package.json" ]] && ! command -v npm >/dev/null; then
+  echo "npm not found: add the scripts and devDependencies from stacks/$stack/stack.json by hand." >&2
+elif [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
   echo "Scripts -> package.json"
   while IFS=$'\t' read -r name cmd; do
     current="$(cd "$target" && npm pkg get "scripts.$name" | tr -d '{}"')"
