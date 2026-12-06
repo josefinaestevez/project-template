@@ -8,7 +8,7 @@ You are a senior engineer reviewing this project before it goes into a portfolio
 Scope: $ARGUMENTS (if empty, review the whole project).
 
 ## Rules
-- **Do not modify any files in this pass.** This is analysis only. I will choose what to apply.
+- **Do not modify any project files in this pass.** This is analysis only; the one file you write is the report, `docs/codebase-audit.md`. I will choose what to apply.
 - First understand before judging: read the README, package/config files, folder structure and entry points. Identify the stack, framework versions, and existing conventions (lint rules, formatting, folder patterns). Recommendations must fit this stack's idioms, not generic advice.
 - Be specific: every finding cites `file:line` (or a component/module) and shows a short before/after snippet when it helps.
 - Prefer fewer, high-value findings over a long list of nitpicks. Skip anything a formatter/linter would fix automatically. Just recommend setting that tool up.
@@ -28,7 +28,7 @@ Scope: $ARGUMENTS (if empty, review the whole project).
 11. **Developer experience & presentation**: README quality (what it is, screenshots/demo link, how to run, tech decisions), scripts, linting/formatting/type-check setup, consistent commit-ready state.
 
 ## Output
-Write the report to `docs/codebase-audit.md` (create the folder if needed) and give me a short summary in chat.
+Write the report to `docs/codebase-audit.md` (create the folder if needed), then, if the repo has a `format:check` script, format it with `npx --no-install prettier --write docs/codebase-audit.md` so CI passes, and give me a short summary in chat.
 
 Structure the report as:
 1. **Snapshot**: stack, size, overall impression in 3–5 sentences, and the top 3 things an interviewer would notice (good and bad).

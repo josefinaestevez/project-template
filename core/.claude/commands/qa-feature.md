@@ -42,7 +42,7 @@ Build a checklist scoped to the change. Skip categories that don't apply, and sa
 - Mark the rest as **manual**, with clear steps I can follow in a few minutes.
 
 ## Output
-Save the plan and results to `docs/qa/<yyyy-mm-dd>-<feature-slug>.md` and summarize in chat:
+Save the plan and results to `docs/qa/<yyyy-mm-dd>-<feature-slug>.md` (if the repo has a `format:check` script, then run `npx --no-install prettier --write docs/qa/<yyyy-mm-dd>-<feature-slug>.md`) and summarize in chat:
 1. **Verdict**: ✅ Ready to deploy / ⚠️ Deploy with known issues / ❌ Not ready, with one-line reason.
 2. **Automated checks** results.
 3. **Test cases table**: `ID | Scenario | Priority | Type (auto/manual) | Status (pass/fail/not run)`.
@@ -50,4 +50,4 @@ Save the plan and results to `docs/qa/<yyyy-mm-dd>-<feature-slug>.md` and summar
 5. **Manual checklist** for me to run.
 6. **Unrelated issues noticed** (kept separate so they don't block this deploy).
 
-Do not change application code in this pass. Ask before fixing anything.
+Do not change application code in this pass; the report and any evidence you save under `docs/qa/` are the only files you write. Ask before fixing anything.
