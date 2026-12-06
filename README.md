@@ -48,6 +48,12 @@ bootstrap.sh            Copies core + a stack into a project
    scripts/apply-repo-settings.sh OWNER/REPO --dry-run              # print only
    ```
 
+### The Nuxt stack's Lighthouse job
+
+`stacks/nuxt/lighthouserc.json` checks `/` and `/about/`. Edit the `url` list to
+the pages of the new site (a missing page fails the job), and set `BASE_PATH` in
+`.github/workflows/lighthouse.yml` if the site is served under a sub-path.
+
 ## The conventions it sets
 
 - **Same script names in every repo:** `lint`, `format:check`, `typecheck`,

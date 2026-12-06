@@ -39,6 +39,14 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ "$repo" == */* ]] || usage
+
+# "build, lighthouse" must not create a check named " lighthouse", which would
+# never report and block every PR.
+checks="${checks// /}"
+if [[ "$checks" != "none" && ( -z "$checks" || "$checks" == ,* || "$checks" == *, || "$checks" == *,,* ) ]]; then
+  echo "Invalid --checks value: use a comma-separated list of job names, or 'none'." >&2
+  exit 2
+fi
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
