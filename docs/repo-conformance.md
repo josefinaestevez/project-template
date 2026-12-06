@@ -22,9 +22,8 @@ this report: PR template and weekly link check added. No `CLAUDE.md` and no
 | jochi-portfolio | conforms                                          | no Prettier config, no root `package.json`        | [jochi-portfolio#59](https://github.com/josefinaestevez/jochi-portfolio/issues/59) |
 | work-portfolio  | conforms                                          | old Prettier style, no `ci.yml`, no `test` script | [work-portfolio#45](https://github.com/josefinaestevez/work-portfolio/issues/45)   |
 
-## Open question for the template
+## Resolved
 
-veyra, phase and jochi-portfolio name their CI job `check` and require it by
-that name; the template's `ci.yml` and the README say `build`. Either rename the
-template's job to `check` (it also covers lint and tests) or accept both. Not
-changed here.
+veyra, phase and jochi-portfolio require a CI job named `check`, so the
+template's job and default required check were renamed from `build` to `check`
+(#14). work-portfolio still requires `build`; see work-portfolio#45.
