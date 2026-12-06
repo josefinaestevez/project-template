@@ -9,7 +9,7 @@ updates:
       prefix: "chore"
 
   # npm: one grouped PR per month for minor and patch updates. Major versions
-  # (Nuxt, ESLint, TypeScript) arrive as their own PRs, to review one by one.
+  # (the framework, ESLint, TypeScript) arrive as their own PRs, to review one by one.
   - package-ecosystem: npm
     directory: /
     schedule:
