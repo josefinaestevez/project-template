@@ -17,6 +17,7 @@ core/                   Every repo gets these
   CLAUDE.md               Skeleton to fill in
   .gitignore .prettierrc .prettierignore .nvmrc
 stacks/nuxt/            Nuxt (static site): ESLint, tsconfig, Lighthouse CI
+stacks/next/            Next: ESLint, tsconfig, Vitest with coverage, Playwright + E2E workflow
 scripts/
   apply-repo-settings.sh  GitHub settings, ruleset, Dependabot
 bootstrap.sh            Copies core + a stack into a project
@@ -30,7 +31,7 @@ bootstrap.sh            Copies core + a stack into a project
 2. Copy the shared files into it:
 
    ```bash
-   ./bootstrap.sh --stack nuxt --target ../my-app
+   ./bootstrap.sh --stack nuxt --target ../my-app   # or --stack next
    ```
 
    Existing files are skipped, so it's safe to re-run (`--force` overwrites).
@@ -48,6 +49,13 @@ bootstrap.sh            Copies core + a stack into a project
    scripts/apply-repo-settings.sh OWNER/REPO --dry-run              # print only
    ```
 
+### The Nuxt stack's Lighthouse job
+
+`stacks/nuxt/lighthouserc.json` checks `/` and `/about/`. Edit the `url` list to
+the pages of the new site (a missing page fails the job). For a site served under a
+sub-path, set `BASE_PATH` in `.github/workflows/lighthouse.yml` and put the same
+prefix in those URLs.
+
 ## The conventions it sets
 
 - **Same script names in every repo:** `lint`, `format:check`, `typecheck`,
@@ -62,6 +70,9 @@ bootstrap.sh            Copies core + a stack into a project
   `--checks none`.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped.
+- **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
+  generated code needs no reformatting), trailing commas (es5), 2 spaces, 120
+  columns.
 - **Least privilege:** the default workflow token is read-only; each workflow
   asks for what it needs.
 
@@ -70,12 +81,32 @@ bootstrap.sh            Copies core + a stack into a project
 Create `stacks/<name>/` with the files that only that stack needs, and a
 `stack.json` listing its `scripts` and `devDependencies` (not copied, only
 read by `bootstrap.sh`). Add a stack when a real project needs it, so every
-stack in here has been used at least once. Next and plain JS aren't here yet
-for that reason.
+stack in here has been used at least once. Plain JS isn't here yet
+for that reason. `next` came from veyra and phase: what both repos share is in
+it, while Supabase/pgTAP jobs, signed-in e2e and the `@` path alias (`./src/*`
+in one, `./*` in the other) stay in each repo. The stack assumes `src/`; without it,
+change `paths` in `tsconfig.json`, the alias and `coverage.include` in
+`vitest.config.mts` together. Next-only ignores (`.next`, `next-env.d.ts`, ...) are in
+`core/.gitignore` because bootstrap skips a stack `.gitignore` that would clash with it.
 
 Playwright smoke tests and the built-site link check from my portfolio aren't
 extracted yet: they depend on the site's base path and routes. They move here
 once a second project needs them.
+
+## Patterns from repos that don't fit a stack
+
+**Publishing an npm package with Changesets** (from `josefinaestevez/ui`, a
+React component library). Not a stack, since it depends on the build tool:
+
+- Contributors add a changeset (`npm run changeset`) to every PR that changes
+  the package; the PR template has a checkbox for it.
+- A release workflow on `main` runs the Changesets action. It opens a "Version
+  Packages" PR, and merging that PR publishes to npm.
+- Publish with npm trusted publishing (OIDC, `id-token: write`), so no npm
+  token is stored. Run the package checks in a separate read-only job that the
+  publishing job needs.
+- The bot-opened Version Packages PR gets no CI, so the repo uses
+  `--checks none` and `--allow-actions-prs` with `scripts/apply-repo-settings.sh`.
 
 ## Checks on this repo
 

@@ -43,6 +43,8 @@ done
 mkdir -p "$target"
 target="$(cd "$target" && pwd)"
 project_name="$(basename "$target")"
+# Escape what sed treats specially in a replacement (same result on bash 3.2 and 5.x).
+escaped_name="$(printf '%s' "$project_name" | sed 's/[&|\\]/\\&/g')"
 copied=0
 skipped=0
 
@@ -61,7 +63,8 @@ copy_tree() {
     cp -p "$file" "$dest"
     # Fill the placeholder in text templates.
     if [[ "$rel" == "CLAUDE.md" || "$rel" == "README.md" ]]; then
-      sed "s#{{PROJECT_NAME}}#$project_name#g" "$dest" >"$dest.tmp" && mv "$dest.tmp" "$dest"
+      # Write back into the same file so its mode bits are kept.
+      sed "s|{{PROJECT_NAME}}|$escaped_name|g" "$dest" >"$dest.tmp" && cat "$dest.tmp" >"$dest" && rm "$dest.tmp"
     fi
     echo "  copy   $rel"
     copied=$((copied + 1))
@@ -78,7 +81,11 @@ copy_tree "$root/stacks/$stack"
 # dependencies are printed, not installed.
 stack_pkg="$root/stacks/$stack/stack.json"
 if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
-  command -v npm >/dev/null || { echo "npm not found; skipping package.json scripts" >&2; exit 0; }
+  if ! command -v npm >/dev/null; then
+    echo "npm not found: add the scripts and devDependencies from stacks/$stack/stack.json by hand." >&2
+    echo "Partial: $copied copied, $skipped skipped; package.json was not updated."
+    exit 0
+  fi
   echo "Scripts -> package.json"
   while IFS=$'\t' read -r name cmd; do
     current="$(cd "$target" && npm pkg get "scripts.$name" | tr -d '{}"')"
