@@ -76,7 +76,9 @@ prefix in those URLs.
   grouped.
 - **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
   generated code needs no reformatting), trailing commas (es5), 2 spaces, 120
-  columns.
+  columns. Embedded code in `*.md` (fenced blocks) is left as written
+  (`embeddedLanguageFormatting: off`), so documentation snippets such as a JSX
+  fragment keep their form. There are no `.mdx` files in the template.
 - **Least privilege:** the default workflow token is read-only; each workflow
   asks for what it needs.
 

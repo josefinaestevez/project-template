@@ -32,7 +32,7 @@ left out.
 
 ## Conventions
 
-- Prettier: double quotes, semicolons, trailing commas (es5), 2 spaces, 120 columns.
+- Prettier: double quotes, semicolons, trailing commas (es5), 2 spaces, 120 columns; embedded code in `*.md` (fenced blocks) is left as written.
 - Commits and PR titles are conventional commits (`feat:`, `fix:`, `chore:`, ...). PRs are squash-merged, so the PR title becomes the commit title.
 - Documentation, commit messages and issues are in English.
 - Never commit secrets; keep an `.env.example` for templates.

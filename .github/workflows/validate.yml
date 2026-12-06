@@ -25,6 +25,8 @@ jobs:
           node-version-file: .nvmrc
       - name: Shell scripts
         run: shellcheck bootstrap.sh scripts/*.sh stacks/*/scripts/*.sh
+      - name: This repo's Prettier config matches the shared one
+        run: cmp core/.prettierrc .prettierrc
       - name: Formatting
         run: npx --yes prettier@3 --check .
       - name: Bootstrap into an empty directory
