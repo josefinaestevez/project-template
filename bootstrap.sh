@@ -6,7 +6,7 @@
 #   ./bootstrap.sh --list
 #
 # Then, for GitHub settings (rulesets, squash-only, Dependabot):
-#   scripts/apply-repo-settings.sh OWNER/REPO [--checks build,lighthouse]
+#   scripts/apply-repo-settings.sh OWNER/REPO [--checks check,lighthouse]
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")" && pwd)"

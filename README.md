@@ -41,13 +41,17 @@ bootstrap.sh            Copies core + a stack into a project
 3. Apply the GitHub settings once the repo exists:
 
    ```bash
-   scripts/apply-repo-settings.sh OWNER/REPO                        # CI check "build"
-   scripts/apply-repo-settings.sh OWNER/REPO --checks build,lighthouse
-   scripts/apply-repo-settings.sh OWNER/REPO --check build --check "e2e (signed in, local)"  # names with commas
+   scripts/apply-repo-settings.sh OWNER/REPO                        # CI check "check"
+   scripts/apply-repo-settings.sh OWNER/REPO --checks check,lighthouse
+   scripts/apply-repo-settings.sh OWNER/REPO --check check --check "e2e (signed in, local)"  # names with commas
    scripts/apply-repo-settings.sh OWNER/REPO --checks none          # no required checks
    scripts/apply-repo-settings.sh OWNER/REPO --allow-actions-prs    # a workflow opens PRs (changesets)
    scripts/apply-repo-settings.sh OWNER/REPO --dry-run              # print only
    ```
+
+   The required check is the job name in `.github/workflows/ci.yml` (`check`). If
+   you rename that job, or a repo still requires the old name `build`, run the
+   script again with the new names in the same change as the workflow.
 
 ### The Nuxt stack's Lighthouse job
 
@@ -65,7 +69,7 @@ prefix in those URLs.
   conventional commit; the branch commits go in the body, so `Co-Authored-By`
   lines are kept.
 - **A ruleset on the default branch:** no deletion, no force-push, PRs
-  required, and the CI job `build` (plus `lighthouse` for sites) must pass.
+  required, and the CI job `check` (plus `lighthouse` for sites) must pass.
   Repos whose bot-opened PRs get no CI skip the required checks with
   `--checks none`.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates

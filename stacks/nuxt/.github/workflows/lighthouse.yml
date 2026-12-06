@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   # The job name `lighthouse` is a required status check when the repo is set
-  # up with: scripts/apply-repo-settings.sh OWNER/REPO --checks build,lighthouse
+  # up with: scripts/apply-repo-settings.sh OWNER/REPO --checks check,lighthouse
   lighthouse:
     runs-on: ubuntu-latest
     timeout-minutes: 20

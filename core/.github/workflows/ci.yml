@@ -14,11 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The job name `build` is the required status check set by
+  # The job name `check` is the required status check set by
   # scripts/apply-repo-settings.sh. Every repo exposes the same npm script
   # names (see README), so this one workflow fits any stack; scripts a repo
   # doesn't define are skipped by `--if-present`.
-  build:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
