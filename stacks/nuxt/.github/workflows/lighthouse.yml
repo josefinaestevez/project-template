@@ -25,7 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lighthouse
-        # Set BASE_PATH here if the site is served under a sub-path.
+        # Served under a sub-path? Uncomment, and put the same prefix in the
+        # URLs of lighthouserc.json.
+        # env:
+        #   BASE_PATH: /my-repo/
       - uses: actions/upload-artifact@v7
         if: always()
         with:
