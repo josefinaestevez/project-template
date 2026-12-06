@@ -8,7 +8,7 @@ You are a meticulous QA engineer doing a full quality pass on this app before it
 Focus (optional): $ARGUMENTS — if given, go deeper there, but still do a lighter pass on everything else.
 
 ## Rules
-- **Do not change application code in this pass** (the report is the only file you write). Find, document, prioritize. Ask before fixing anything.
+- **Do not change application code in this pass** (the report and any evidence you save under `docs/qa/` are the only files you write). Find, document, prioritize. Ask before fixing anything.
 - Be concrete: every issue has steps to reproduce, expected vs actual, and a suspected location (`file:line` or component) when you can find it.
 - Separate real bugs from polish suggestions.
 
@@ -44,7 +44,7 @@ For each flow in the app map, cover what applies (skip and say why when somethin
 - Everything else becomes a **manual checklist** I can run in ~15 minutes.
 
 ## Output
-Save to `docs/qa/<yyyy-mm-dd>-full-app.md` (then run `npx prettier --write` on it so `format:check` passes in CI) and summarize in chat:
+Save to `docs/qa/<yyyy-mm-dd>-full-app.md` (if the repo has a `format:check` script, then run `npx --no-install prettier --write docs/qa/<yyyy-mm-dd>-full-app.md`) and summarize in chat:
 1. **Verdict** — overall readiness (✅ Portfolio-ready / ⚠️ Needs polish / ❌ Has blocking issues) with a 2–3 sentence rationale.
 2. **Scorecard** — one line per area (Functional, Errors, Responsive, Visual, Accessibility, Performance, Security, Tests/DX): 🟢 / 🟡 / 🔴 plus a short note.
 3. **App map** — pages and flows, with coverage status.

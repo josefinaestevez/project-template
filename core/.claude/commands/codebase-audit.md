@@ -28,7 +28,7 @@ Scope: $ARGUMENTS (if empty, review the whole project).
 11. **Developer experience & presentation**: README quality (what it is, screenshots/demo link, how to run, tech decisions), scripts, linting/formatting/type-check setup, consistent commit-ready state.
 
 ## Output
-Write the report to `docs/codebase-audit.md` (create the folder if needed), then format it with `npx prettier --write docs/codebase-audit.md` so `format:check` passes in CI, and give me a short summary in chat.
+Write the report to `docs/codebase-audit.md` (create the folder if needed), then, if the repo has a `format:check` script, format it with `npx --no-install prettier --write docs/codebase-audit.md` so CI passes, and give me a short summary in chat.
 
 Structure the report as:
 1. **Snapshot**: stack, size, overall impression in 3–5 sentences, and the top 3 things an interviewer would notice (good and bad).
