@@ -76,7 +76,9 @@ prefix in those URLs.
   grouped.
 - **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
   generated code needs no reformatting), trailing commas (es5), 2 spaces, 120
-  columns.
+  columns. Code blocks inside Markdown are left as written
+  (`embeddedLanguageFormatting: off` for `*.md`), so documentation snippets such
+  as a JSX fragment keep their form.
 - **Least privilege:** the default workflow token is read-only; each workflow
   asks for what it needs.
 
