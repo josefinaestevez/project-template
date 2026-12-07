@@ -7,6 +7,8 @@
 #   commits are the body (keeps Co-Authored-By lines)
 # - merged branches are deleted; wiki and projects are off
 # - Dependabot alerts and security updates on
+# - secret scanning with push protection, and CodeQL code scanning (default
+#   setup); free for public repos, skipped with a warning where the plan lacks them
 # - the default workflow token is read-only and Actions can't create or approve
 #   PRs (`--allow-actions-prs` keeps that on, for repos where a workflow opens
 #   PRs, such as changesets or release-please)
@@ -97,6 +99,16 @@ api -X PATCH "repos/$repo" \
 echo "Dependabot alerts and security updates"
 api -X PUT "repos/$repo/vulnerability-alerts"
 api -X PUT "repos/$repo/automated-security-fixes"
+
+# Free for public repos; private repos need GitHub Advanced Security, so a
+# refusal is reported and the rest of the settings still apply.
+echo "Secret scanning and push protection"
+api -X PATCH "repos/$repo" --input - <<<'{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}' ||
+  echo "  skipped: not available for this repository" >&2
+
+echo "Code scanning (CodeQL default setup)"
+api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured ||
+  echo "  skipped: not available for this repository" >&2
 
 echo "Workflow token: read-only (Actions may open PRs: $actions_prs)"
 api -X PUT "repos/$repo/actions/permissions/workflow" \

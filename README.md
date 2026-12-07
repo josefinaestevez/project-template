@@ -75,6 +75,9 @@ prefix in those URLs.
 - **Issues are the backlog:** findings we keep from the Claude commands become
   issues labelled `P0` (exploitable now or breaks the app), `P1` or `P2`, plus
   `blocked`; `scripts/apply-repo-settings.sh` creates these labels.
+- **Security scanning:** secret scanning with push protection, and CodeQL
+  code scanning (default setup, no workflow file). Both are free for public
+  repos; the settings script skips them with a warning where the plan lacks them.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped.
 - **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
