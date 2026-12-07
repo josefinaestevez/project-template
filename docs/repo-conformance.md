@@ -1,5 +1,8 @@
 # Repo conformance check
 
+From 2026-12-07, `scripts/check-conformance.sh` runs this check (see the README);
+the sections below are the manual checks before it existed.
+
 Checked on 2026-12-06 (read-only): GitHub settings, ruleset, workflow token and
 the shared files in `core/`, for each repo against this template. Files that
 only differ in a comment or wording are not listed.

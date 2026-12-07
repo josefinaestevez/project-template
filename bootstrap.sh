@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # Copies the shared setup into a project. Safe to re-run: files that already
-# exist are left alone unless you pass --force.
+# exist are left alone unless you pass --force or, for the Claude commands only,
+# --update.
 #
-#   ./bootstrap.sh --stack nuxt [--target DIR] [--force]
+# --update is for a project that already uses the template: files the template
+# owns outright (.claude/commands/) are replaced, new files are added, and every
+# other file that differs from the template is listed for you to merge by hand,
+# as is a command the template no longer has.
+#
+#   ./bootstrap.sh --stack nuxt [--target DIR] [--force | --update]
 #   ./bootstrap.sh --list
 #
 # Then, for GitHub settings (rulesets, squash-only, Dependabot, secret scanning, CodeQL,
@@ -14,9 +20,12 @@ root="$(cd "$(dirname "$0")" && pwd)"
 stack=""
 target="."
 force=false
+update=false
+updated=""  # a count only with --update
+differs=()
 
 usage() {
-  echo "Usage: $0 --stack <name> [--target DIR] [--force] | --list" >&2
+  echo "Usage: $0 --stack <name> [--target DIR] [--force | --update] | --list" >&2
   exit 2
 }
 
@@ -29,6 +38,7 @@ while [[ $# -gt 0 ]]; do
     --stack) [[ $# -ge 2 ]] || usage; stack="$2"; shift 2 ;;
     --target) [[ $# -ge 2 ]] || usage; target="$2"; shift 2 ;;
     --force) force=true; shift ;;
+    --update) update=true; shift ;;
     --list) list_stacks; exit 0 ;;
     -h|--help) usage ;;
     *) echo "Unknown option: $1" >&2; usage ;;
@@ -36,6 +46,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$stack" ]] || usage
+! { $force && $update; } || { echo "--force and --update can't be combined." >&2; usage; }
+! $update || updated=0
 [[ -d "$root/stacks/$stack" ]] || {
   echo "Unknown stack '$stack'. Available: $(list_stacks | tr '\n' ' ')" >&2
   exit 1
@@ -56,8 +68,25 @@ copy_tree() {
     rel="${file#"$src"/}"
     dest="$target/$rel"
     if [[ -e "$dest" && "$force" == false ]]; then
-      echo "  skip   $rel (exists)"
-      skipped=$((skipped + 1))
+      if ! $update || [[ "$rel" == "CLAUDE.md" || "$rel" == "README.md" ]]; then
+        # Filled-in templates always differ from the template; never compared.
+        echo "  skip   $rel (exists)"
+        skipped=$((skipped + 1))
+        continue
+      fi
+      if cmp -s "$file" "$dest"; then
+        skipped=$((skipped + 1))
+        continue
+      fi
+      if [[ "$rel" != .claude/commands/* ]]; then
+        echo "  differ $rel"
+        differs+=("$rel")
+        skipped=$((skipped + 1))
+        continue
+      fi
+      cp -p "$file" "$dest"
+      echo "  update $rel"
+      updated=$((updated + 1))
       continue
     fi
     mkdir -p "$(dirname "$dest")"
@@ -77,6 +106,22 @@ copy_tree "$root/core"
 echo "Stack '$stack' -> $target"
 copy_tree "$root/stacks/$stack"
 
+# With --update: commands the template no longer has (removed or renamed).
+if $update && [[ -d "$target/.claude/commands" ]]; then
+  for file in "$target"/.claude/commands/*; do
+    [[ -f "$file" && ! -e "$root/core/.claude/commands/${file##*/}" ]] &&
+      differs+=(".claude/commands/${file##*/} (not in the template; delete it if it was removed there)")
+  done
+fi
+
+# Lists what --update left for a manual merge. Called before every exit.
+summary() {
+  if $update && [[ ${#differs[@]} -gt 0 ]]; then
+    echo "These differ from the template; merge what applies by hand (diff against $root/core or the stack):"
+    printf '  %s\n' "${differs[@]}"
+  fi
+}
+
 # Stack scripts, engines and dependencies are declared in stacks/<stack>/stack.json.
 # Scripts and engines.node are added to the target's package.json only when missing; the
 # dependencies are printed, not installed.
@@ -84,7 +129,8 @@ stack_pkg="$root/stacks/$stack/stack.json"
 if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
   if ! command -v npm >/dev/null; then
     echo "npm not found: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand." >&2
-    echo "Partial: $copied copied, $skipped skipped; package.json was not updated."
+    summary
+    echo "Partial: $copied copied, ${updated:+$updated updated, }$skipped skipped; package.json was not updated."
     exit 0
   fi
   echo "Scripts -> package.json"
@@ -120,4 +166,5 @@ elif [[ -f "$stack_pkg" ]]; then
   echo "No package.json in $target: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand."
 fi
 
-echo "Done: $copied copied, $skipped skipped."
+summary
+echo "Done: $copied copied, ${updated:+$updated updated, }$skipped skipped."

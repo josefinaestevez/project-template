@@ -1,0 +1,7 @@
+# Repositories that follow this template, checked by check-conformance.sh.
+josefinaestevez/ui
+josefinaestevez/auth
+josefinaestevez/jochi-portfolio
+josefinaestevez/work-portfolio
+josefinaestevez/veyra
+josefinaestevez/phase
