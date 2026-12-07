@@ -85,7 +85,10 @@ for repo in "${repos[@]}"; do
   done < <(find "$root/core" -type f ! -name .DS_Store -print0 | sort -z)
 
   required="ok"
-  [[ ${#problems[@]} -eq 0 ]] || required="**$(IFS=';'; echo "${problems[*]}" | sed 's/;/; /g')**"
+  if [[ ${#problems[@]} -gt 0 ]]; then
+    joined="$(IFS=';'; echo "${problems[*]}")"
+    required="**${joined//;/; }**"
+  fi
   listed="-"
   [[ ${#differs[@]} -eq 0 ]] || listed="$(printf "\`%s\`, " "${differs[@]}" | sed 's/, $//')"
   echo "| $repo | $required | $listed |"
