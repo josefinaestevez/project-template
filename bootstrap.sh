@@ -114,7 +114,7 @@ if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
   fi
   # With their ranges, so npm doesn't pick newer versions than the stack was tested
   # with (typescript is ~6.0: typescript-eslint and eslint-config-next accept <6.1).
-  deps="$(node -e 'console.log(Object.entries(require(process.argv[1]).devDependencies || {}).map(([k, v]) => `"${k}@${v}"`).join(" "))' "$stack_pkg")"
+  deps="$(node -e 'console.log(Object.entries(require(process.argv[1]).devDependencies || {}).map(([k, v]) => JSON.stringify(k + "@" + v)).join(" "))' "$stack_pkg")"
   [[ -z "$deps" ]] || echo "Install the dev dependencies: npm install -D $deps"
 elif [[ -f "$stack_pkg" ]]; then
   echo "No package.json in $target: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand."
