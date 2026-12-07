@@ -69,8 +69,8 @@ prefix in those URLs.
 - **One Node version:** the current LTS, in `.nvmrc` (26, supported until
   April 2029). CI reads it, and `@types/node` and `engines.node` follow it (both
   stacks set `engines.node` to `26.x`, from which hosts such as Vercel pick the
-  runtime; bootstrap adds it and warns when a project's differs). Change all three together; Dependabot leaves
-  `@types/node` majors alone for that reason.
+  runtime; bootstrap adds it and warns when a project's differs). Change all
+  three together; Dependabot leaves `@types/node` majors alone for that reason.
 - **Squash-only merges.** The PR title is the commit title, written as a
   conventional commit; the branch commits go in the body, so `Co-Authored-By`
   lines are kept.
