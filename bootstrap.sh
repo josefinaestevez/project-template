@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Copies the shared setup into a project. Safe to re-run: files that already
-# exist are left alone unless you pass --force.
+# exist are left alone unless you pass --force or, for the Claude commands only,
+# --update.
 #
 # --update is for a project that already uses the template: files the template
 # owns outright (.claude/commands/) are replaced, new files are added, and every
-# other file that differs from the template is listed for you to merge by hand.
+# other file that differs from the template is listed for you to merge by hand,
+# as is a command the template no longer has.
 #
 #   ./bootstrap.sh --stack nuxt [--target DIR] [--force | --update]
 #   ./bootstrap.sh --list
@@ -19,7 +21,7 @@ stack=""
 target="."
 force=false
 update=false
-updated=0
+updated=""  # a count only with --update
 differs=()
 
 usage() {
@@ -45,6 +47,7 @@ done
 
 [[ -n "$stack" ]] || usage
 ! { $force && $update; } || { echo "--force and --update can't be combined." >&2; usage; }
+! $update || updated=0
 [[ -d "$root/stacks/$stack" ]] || {
   echo "Unknown stack '$stack'. Available: $(list_stacks | tr '\n' ' ')" >&2
   exit 1
@@ -103,6 +106,22 @@ copy_tree "$root/core"
 echo "Stack '$stack' -> $target"
 copy_tree "$root/stacks/$stack"
 
+# With --update: commands the template no longer has (removed or renamed).
+if $update && [[ -d "$target/.claude/commands" ]]; then
+  for file in "$target"/.claude/commands/*; do
+    [[ -e "$file" && ! -e "$root/core/.claude/commands/${file##*/}" ]] &&
+      differs+=(".claude/commands/${file##*/} (not in the template; delete it if it was removed there)")
+  done
+fi
+
+# Lists what --update left for a manual merge. Called before every exit.
+summary() {
+  if $update && [[ ${#differs[@]} -gt 0 ]]; then
+    echo "These differ from the template; merge what applies by hand (diff against $root/core or the stack):"
+    printf '  %s\n' "${differs[@]}"
+  fi
+}
+
 # Stack scripts, engines and dependencies are declared in stacks/<stack>/stack.json.
 # Scripts and engines.node are added to the target's package.json only when missing; the
 # dependencies are printed, not installed.
@@ -110,7 +129,8 @@ stack_pkg="$root/stacks/$stack/stack.json"
 if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
   if ! command -v npm >/dev/null; then
     echo "npm not found: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand." >&2
-    echo "Partial: $copied copied, $skipped skipped; package.json was not updated."
+    summary
+    echo "Partial: $copied copied, ${updated:+$updated updated, }$skipped skipped; package.json was not updated."
     exit 0
   fi
   echo "Scripts -> package.json"
@@ -146,12 +166,5 @@ elif [[ -f "$stack_pkg" ]]; then
   echo "No package.json in $target: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand."
 fi
 
-if $update; then
-  echo "Done: $copied copied, $updated updated, $skipped kept."
-  if [[ ${#differs[@]} -gt 0 ]]; then
-    echo "These differ from the template; merge what applies by hand (diff against $root/core or the stack):"
-    printf '  %s\n' "${differs[@]}"
-  fi
-else
-  echo "Done: $copied copied, $skipped skipped."
-fi
+summary
+echo "Done: $copied copied, ${updated:+$updated updated, }$skipped skipped."

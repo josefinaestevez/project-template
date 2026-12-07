@@ -6,16 +6,20 @@
 #
 # Required (fails the run):
 # - settings: squash-only with PR_TITLE, branches deleted on merge, read-only
-#   workflow token, a ruleset on the default branch
+#   workflow token, and the default branch protected (PRs, no force-push or
+#   deletion), whichever ruleset sets it
 # - issue labels P0, P1, P2 and blocked
 # - secret scanning with push protection, CodeQL (default setup or the repo's
 #   own workflow), and private vulnerability reporting on public repos
 # - the Claude commands in .claude/commands/ identical to core/ (bootstrap.sh
 #   --update replaces them)
 # Reported only: every other file in core/ that is missing or differs, since
-# repos may add to them (CI steps, ignores). CLAUDE.md is never compared.
+# repos may add to them (CI steps, ignores), and commands the template doesn't
+# have. CLAUDE.md is never compared. A repo that can't be read gets its own row.
 #
-# Needs the gh CLI, logged in with read access to the repositories.
+# Needs the gh CLI, logged in with admin rights on the repositories: the
+# security settings and the workflow token are only visible to admins, and
+# without them they are reported as unknown.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -31,6 +35,8 @@ if [[ ${#repos[@]} -eq 0 ]]; then
 fi
 
 failed=0
+err="$(mktemp)"
+trap 'rm -f "$err"' EXIT
 fail() { problems+=("$1"); failed=1; }
 
 echo "# Repo conformance, $(date +%F)"
@@ -38,44 +44,69 @@ echo
 echo "| Repo | Required | Files that differ (reported only) |"
 echo "| --- | --- | --- |"
 
+# Admin-only data (security settings, workflow token, private reporting) comes
+# back empty or refused without admin rights; that is reported as unknown.
+admin() { problems+=("$1 unknown (needs admin)"); failed=1; }
+
 for repo in "${repos[@]}"; do
   problems=()
-  info="$(gh api "repos/$repo" --jq '[.default_branch, .private, .allow_squash_merge, .allow_merge_commit, .allow_rebase_merge, .squash_merge_commit_title, .delete_branch_on_merge, (.security_and_analysis.secret_scanning.status // "off"), (.security_and_analysis.secret_scanning_push_protection.status // "off")] | map(tostring) | join(" ")')"
+  # Any failed call for one repo is reported in its row; the run goes on.
+  if ! info="$(gh api "repos/$repo" --jq '[.default_branch, .private, .allow_squash_merge, .allow_merge_commit, .allow_rebase_merge, .squash_merge_commit_title, .delete_branch_on_merge, (.security_and_analysis.secret_scanning.status // "unknown"), (.security_and_analysis.secret_scanning_push_protection.status // "unknown")] | map(tostring) | join(" ")' 2>/dev/null)"; then
+    echo "| $repo | **can't read the repository** | - |"
+    failed=1
+    continue
+  fi
   read -r branch private squash merge rebase title delete secret push <<<"$info"
 
   [[ "$squash $merge $rebase" == "true false false" ]] || fail "not squash-only"
   [[ "$title" == "PR_TITLE" ]] || fail "squash title is $title"
   [[ "$delete" == "true" ]] || fail "branches kept on merge"
-  [[ "$(gh api "repos/$repo/actions/permissions/workflow" --jq .default_workflow_permissions)" == "read" ]] ||
-    fail "workflow token not read-only"
-  [[ -n "$(gh api "repos/$repo/rulesets" --jq '.[] | select(.enforcement == "active") | .id')" ]] ||
-    fail "no active ruleset"
-
-  labels="$(gh api --paginate "repos/$repo/labels?per_page=100" --jq '.[].name')"
-  for label in P0 P1 P2 blocked; do
-    grep -qx "$label" <<<"$labels" || fail "label $label missing"
+  if token="$(gh api "repos/$repo/actions/permissions/workflow" --jq .default_workflow_permissions 2>/dev/null)"; then
+    [[ "$token" == "read" ]] || fail "workflow token not read-only"
+  else
+    admin "workflow token"
+  fi
+  # The rules in force on the default branch, whichever ruleset sets them.
+  rules="$(gh api "repos/$repo/rules/branches/$branch" --jq '.[].type' 2>/dev/null || true)"
+  for rule in pull_request non_fast_forward deletion; do
+    grep -qx "$rule" <<<"$rules" || fail "default branch lacks rule $rule"
   done
 
-  [[ "$secret" == "enabled" ]] || fail "secret scanning off"
-  [[ "$push" == "enabled" ]] || fail "push protection off"
+  if labels="$(gh api --paginate "repos/$repo/labels?per_page=100" --jq '.[].name' 2>/dev/null)"; then
+    for label in P0 P1 P2 blocked; do
+      grep -qx "$label" <<<"$labels" || fail "label $label missing"
+    done
+  else
+    fail "can't read labels"
+  fi
+
+  case "$secret" in enabled) ;; unknown) admin "secret scanning" ;; *) fail "secret scanning off" ;; esac
+  case "$push" in enabled) ;; unknown) admin "push protection" ;; *) fail "push protection off" ;; esac
   codeql="$(gh api "repos/$repo/code-scanning/default-setup" --jq .state 2>/dev/null || echo unavailable)"
   if [[ "$codeql" != "configured" ]]; then
     own="$(gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
-      --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path')"
+      --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path' 2>/dev/null || true)"
     [[ -n "$own" ]] || fail "no CodeQL"
   fi
   if [[ "$private" == "false" ]]; then
-    [[ "$(gh api "repos/$repo/private-vulnerability-reporting" --jq .enabled 2>/dev/null)" == "true" ]] ||
-      fail "private vulnerability reporting off"
+    if pvr="$(gh api "repos/$repo/private-vulnerability-reporting" --jq .enabled 2>/dev/null)"; then
+      [[ "$pvr" == "true" ]] || fail "private vulnerability reporting off"
+    else
+      admin "private vulnerability reporting"
+    fi
   fi
 
   differs=()
   while IFS= read -r -d '' file; do
     rel="${file#"$root/core/"}"
     [[ "$rel" == "CLAUDE.md" ]] && continue
-    # The raw media type returns the file as is; a missing file is a 404.
-    if ! remote="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$rel?ref=$branch" 2>/dev/null)"; then
-      if [[ "$rel" == .claude/commands/* ]]; then fail "$rel missing"; else differs+=("$rel (missing)"); fi
+    # The raw media type returns the file as is. Only a 404 means missing.
+    if ! remote="$(gh api -H "Accept: application/vnd.github.raw" "repos/$repo/contents/$rel?ref=$branch" 2>"$err")"; then
+      if grep -q "HTTP 404" "$err"; then
+        if [[ "$rel" == .claude/commands/* ]]; then fail "$rel missing"; else differs+=("$rel (missing)"); fi
+      else
+        fail "can't fetch $rel"
+      fi
       continue
     fi
     # $(...) drops trailing newlines, so compare both sides the same way.
@@ -83,6 +114,11 @@ for repo in "${repos[@]}"; do
       if [[ "$rel" == .claude/commands/* ]]; then fail "$rel differs"; else differs+=("$rel"); fi
     fi
   done < <(find "$root/core" -type f ! -name .DS_Store -print0 | sort -z)
+  # A command the template no longer has (removed or renamed) is listed, not
+  # failed: a repo may also keep a command of its own.
+  while IFS= read -r name; do
+    [[ -n "$name" && ! -e "$root/core/.claude/commands/$name" ]] && differs+=(".claude/commands/$name (not in the template)")
+  done < <(gh api "repos/$repo/contents/.claude/commands?ref=$branch" --jq '.[].name' 2>/dev/null || true)
 
   required="ok"
   if [[ ${#problems[@]} -gt 0 ]]; then

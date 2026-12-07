@@ -2,6 +2,7 @@
 # Applies the standard GitHub settings to a repository. Safe to re-run.
 #
 #   scripts/apply-repo-settings.sh OWNER/REPO [--checks check,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]
+#   scripts/apply-repo-settings.sh [--checks ...] [--check NAME]... --print-checks   (parsed names only, no GitHub calls)
 #
 # - squash-only merging; the PR title is the commit title and the branch
 #   commits are the body (keeps Co-Authored-By lines)
