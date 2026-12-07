@@ -48,6 +48,15 @@ jobs:
               echo "Unfilled placeholder in $stack" >&2
               exit 1
             fi
+            # Into a project with a package.json: scripts and engines.node are
+            # added once and kept on the second run.
+            pkg="$dir/$stack-pkg"
+            mkdir -p "$pkg" && echo '{"name":"x"}' >"$pkg/package.json"
+            ./bootstrap.sh --stack "$stack" --target "$pkg" >/dev/null
+            want="$(node -p "require('./stacks/$stack/stack.json').engines.node")"
+            test "$(cd "$pkg" && npm pkg get engines.node | tr -d '"')" == "$want"
+            test "$(cd "$pkg" && npm pkg get scripts.build | tr -d '"')" != "{}"
+            ./bootstrap.sh --stack "$stack" --target "$pkg" | grep -q "skip   engines.node"
           done
       - name: Settings script rejects missing arguments
         run: |
