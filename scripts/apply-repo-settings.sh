@@ -93,7 +93,8 @@ api() {
   fi
 }
 
-default_branch="$(gh api "repos/$repo" --jq .default_branch)"
+repo_info="$(gh api "repos/$repo" --jq '"\(.default_branch) \(.private)"')"
+read -r default_branch is_private <<<"$repo_info"
 ruleset_name="$default_branch protection"
 
 echo "Repository settings for $repo"
@@ -187,7 +188,7 @@ optional_api -X PATCH "repos/$repo" --input - <<<'{"security_and_analysis":{"sec
 # Lets people report a vulnerability privately (SECURITY.md points there).
 # GitHub offers it on public repos only.
 echo "Private vulnerability reporting"
-if [[ "$(gh api "repos/$repo" --jq .private)" == "true" ]]; then
+if [[ "$is_private" == "true" ]]; then
   echo "  skipped: public repos only"
 else
   optional_api -X PUT "repos/$repo/private-vulnerability-reporting"

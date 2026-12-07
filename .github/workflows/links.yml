@@ -18,11 +18,11 @@ jobs:
         with:
           # Nothing here pushes, so don't leave the token in .git/config.
           persist-credentials: false
-      # Some sites (403) and LinkedIn (999) block bots, so those count as reachable.
       # Third-party action: pinned to a commit, since a tag can be moved.
       # Dependabot updates the SHA and the version comment.
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
+          # Some sites (403) and LinkedIn (999) block bots, so those count as reachable.
           args: >-
             --scheme https --scheme http
             --exclude-all-private
