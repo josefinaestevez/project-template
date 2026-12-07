@@ -8,7 +8,9 @@
 # - merged branches are deleted; wiki and projects are off
 # - Dependabot alerts and security updates on
 # - secret scanning with push protection, and CodeQL code scanning (default
-#   setup); free for public repos, skipped with a warning where the plan lacks them
+#   setup, left alone if the repo has its own CodeQL workflow). Both are free
+#   for public repos; private repos need a paid add-on this script doesn't
+#   enable, so they are skipped with a warning
 # - the default workflow token is read-only and Actions can't create or approve
 #   PRs (`--allow-actions-prs` keeps that on, for repos where a workflow opens
 #   PRs, such as changesets or release-please)
@@ -78,10 +80,12 @@ checks="$trimmed"
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
-# Runs a gh api call, or only prints it with --dry-run.
+# Runs a gh api call, or only prints it with --dry-run (with the body, when it
+# is read from stdin).
 api() {
   if $dry_run; then
     echo "[dry-run] gh api $*"
+    if [[ " $* " == *" --input - "* ]]; then cat; echo; fi
   else
     gh api "$@" --silent
   fi
@@ -100,15 +104,38 @@ echo "Dependabot alerts and security updates"
 api -X PUT "repos/$repo/vulnerability-alerts"
 api -X PUT "repos/$repo/automated-security-fixes"
 
-# Free for public repos; private repos need GitHub Advanced Security, so a
-# refusal is reported and the rest of the settings still apply.
-echo "Secret scanning and push protection"
-api -X PATCH "repos/$repo" --input - <<<'{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}' ||
-  echo "  skipped: not available for this repository" >&2
+# Like api, but a refusal because the plan lacks the feature only warns, so the
+# rest of the settings still apply. Any other error (auth, network) stops the
+# script, as everywhere else.
+optional_api() {
+  local out
+  if $dry_run; then
+    api "$@"
+    return
+  fi
+  if ! out="$(gh api "$@" 2>&1 >/dev/null)"; then
+    if grep -qiE "advanced security|not available|not enabled for this repository|code security" <<<"$out"; then
+      echo "  skipped, not available on this plan: $out" >&2
+    else
+      echo "$out" >&2
+      exit 1
+    fi
+  fi
+}
 
+echo "Secret scanning and push protection"
+optional_api -X PATCH "repos/$repo" --input - <<<'{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}'
+
+# Default setup makes the uploads of a repo's own CodeQL workflow fail, so
+# leave a repo that has one alone. (dynamic/... is default setup itself.)
 echo "Code scanning (CodeQL default setup)"
-api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured ||
-  echo "  skipped: not available for this repository" >&2
+own_codeql="$(gh api "repos/$repo/actions/workflows" --jq '.workflows[] | select(.path | startswith(".github/")) | select(.path | test("codeql"; "i")) | .path')"
+if [[ -n "$own_codeql" ]]; then
+  echo "  skipped: the repo has its own CodeQL workflow ($own_codeql)"
+else
+  optional_api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured
+  $dry_run || echo "  set up in the background; results appear on the repo's Security tab"
+fi
 
 echo "Workflow token: read-only (Actions may open PRs: $actions_prs)"
 api -X PUT "repos/$repo/actions/permissions/workflow" \

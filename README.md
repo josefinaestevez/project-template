@@ -19,7 +19,7 @@ core/                   Every repo gets these
 stacks/nuxt/            Nuxt (static site): ESLint, tsconfig, Lighthouse CI
 stacks/next/            Next: ESLint, tsconfig, Vitest with coverage, Playwright + E2E workflow
 scripts/
-  apply-repo-settings.sh  GitHub settings, ruleset, Dependabot, issue labels
+  apply-repo-settings.sh  GitHub settings, ruleset, Dependabot, secret scanning, CodeQL, issue labels
 bootstrap.sh            Copies core + a stack into a project
 ```
 
@@ -77,7 +77,8 @@ prefix in those URLs.
   `blocked`; `scripts/apply-repo-settings.sh` creates these labels.
 - **Security scanning:** secret scanning with push protection, and CodeQL
   code scanning (default setup, no workflow file). Both are free for public
-  repos; the settings script skips them with a warning where the plan lacks them.
+  repos; the settings script skips them with a warning where the plan lacks them,
+  and leaves CodeQL alone in a repo with its own CodeQL workflow.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped.
 - **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
