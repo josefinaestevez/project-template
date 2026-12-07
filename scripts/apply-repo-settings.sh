@@ -14,11 +14,12 @@
 #   and the given status checks must pass (`--checks none` skips that rule,
 #   for repos whose PRs don't all get CI, such as bot-opened release PRs)
 # - the issue labels the Claude commands use: P0, P1, P2 and blocked
-# - secret scanning with push protection, private vulnerability reporting
-#   and CodeQL code scanning (default setup, left alone if the repo has its
-#   own CodeQL workflow). Free for public repos; private repos need a paid
-#   add-on this script doesn't enable. These run last: a refusal is printed
-#   and the script exits 1, but the other settings are already applied
+# - secret scanning with push protection and CodeQL code scanning (default
+#   setup, left alone if the repo has its own CodeQL workflow): free for public
+#   repos, private ones need a paid add-on this script doesn't enable
+# - private vulnerability reporting (public repos only; skipped on private ones)
+# - the security settings run last: a refusal is printed and the script exits
+#   1, but the other settings are already applied
 #
 # Needs the gh CLI, logged in with admin rights on the repository.
 set -euo pipefail
@@ -164,7 +165,7 @@ else
   fi
 fi
 
-# Scanning comes last and never stops the script: it can be refused for reasons
+# The security settings come last and never stop the script: they can be refused for reasons
 # that don't make the settings above wrong (plan, org policy, a setup already
 # running). Each refusal is printed, and the script then exits 1.
 warnings=0
@@ -184,8 +185,13 @@ echo "Secret scanning and push protection"
 optional_api -X PATCH "repos/$repo" --input - <<<'{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}'
 
 # Lets people report a vulnerability privately (SECURITY.md points there).
+# GitHub offers it on public repos only.
 echo "Private vulnerability reporting"
-optional_api -X PUT "repos/$repo/private-vulnerability-reporting"
+if [[ "$(gh api "repos/$repo" --jq .private)" == "true" ]]; then
+  echo "  skipped: public repos only"
+else
+  optional_api -X PUT "repos/$repo/private-vulnerability-reporting"
+fi
 
 # Default setup makes the uploads of a repo's own CodeQL workflow fail, so a
 # repo with one is left alone: an active workflow named after CodeQL, or past

@@ -20,7 +20,7 @@ core/                   Every repo gets these
 stacks/nuxt/            Nuxt (static site): ESLint, tsconfig, Lighthouse CI
 stacks/next/            Next: ESLint, tsconfig, Vitest with coverage, Playwright + E2E workflow
 scripts/
-  apply-repo-settings.sh  GitHub settings, ruleset, Dependabot, secret scanning, CodeQL, issue labels
+  apply-repo-settings.sh  GitHub settings, ruleset, Dependabot, security scanning, issue labels
 bootstrap.sh            Copies core + a stack into a project
 ```
 
@@ -77,8 +77,8 @@ prefix in those URLs.
   issues labelled `P0` (exploitable now or breaks the app), `P1` or `P2`, plus
   `blocked`; `scripts/apply-repo-settings.sh` creates these labels.
 - **Security:** secret scanning with push protection, CodeQL code scanning
-  (default setup, no workflow file) and private vulnerability reporting, which
-  `SECURITY.md` points to. Third-party actions are pinned to a commit SHA, and
+  (default setup, no workflow file) and private vulnerability reporting (public
+  repos only), which `SECURITY.md` points to. Third-party actions are pinned to a commit SHA, and
   no checkout keeps the token. The scanning and reporting settings are free for
   public repos; the settings script applies them last, reports any refusal, and
   leaves CodeQL alone in a repo with its own CodeQL workflow.

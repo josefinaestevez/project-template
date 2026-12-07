@@ -1,6 +1,7 @@
 node_modules
 *.log
-# Every env file (.env.local, .env.production, ...) except the template
+# Every env file (.env.local, .env.production, ...) except the template. To
+# commit a file with public defaults only, add it with a ! line, like the example.
 .env*
 !.env.example
 .DS_Store
