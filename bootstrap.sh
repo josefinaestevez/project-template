@@ -109,7 +109,7 @@ copy_tree "$root/stacks/$stack"
 # With --update: commands the template no longer has (removed or renamed).
 if $update && [[ -d "$target/.claude/commands" ]]; then
   for file in "$target"/.claude/commands/*; do
-    [[ -e "$file" && ! -e "$root/core/.claude/commands/${file##*/}" ]] &&
+    [[ -f "$file" && ! -e "$root/core/.claude/commands/${file##*/}" ]] &&
       differs+=(".claude/commands/${file##*/} (not in the template; delete it if it was removed there)")
   done
 fi

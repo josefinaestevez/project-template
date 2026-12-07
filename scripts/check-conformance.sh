@@ -16,6 +16,8 @@
 # Reported only: every other file in core/ that is missing or differs, since
 # repos may add to them (CI steps, ignores), and commands the template doesn't
 # have. CLAUDE.md is never compared. A repo that can't be read gets its own row.
+# Private repos skip the scanning checks (public-only for free), and classic
+# branch protection is noted rather than failed.
 #
 # Needs the gh CLI, logged in with admin rights on the repositories: the
 # security settings and the workflow token are only visible to admins, and
@@ -34,6 +36,11 @@ if [[ ${#repos[@]} -eq 0 ]]; then
   done <"$root/scripts/repos.txt"
 fi
 
+if [[ ${#repos[@]} -eq 0 ]]; then
+  echo "No repositories given, and none in scripts/repos.txt." >&2
+  exit 2
+fi
+
 failed=0
 err="$(mktemp)"
 trap 'rm -f "$err"' EXIT
@@ -41,7 +48,7 @@ fail() { problems+=("$1"); failed=1; }
 
 echo "# Repo conformance, $(date +%F)"
 echo
-echo "| Repo | Required | Files that differ (reported only) |"
+echo "| Repo | Required | Reported only |"
 echo "| --- | --- | --- |"
 
 # Admin-only data (security settings, workflow token, private reporting) comes
@@ -57,20 +64,33 @@ for repo in "${repos[@]}"; do
     continue
   fi
   read -r branch private squash merge rebase title delete secret push <<<"$info"
+  differs=()
 
-  [[ "$squash $merge $rebase" == "true false false" ]] || fail "not squash-only"
-  [[ "$title" == "PR_TITLE" ]] || fail "squash title is $title"
-  [[ "$delete" == "true" ]] || fail "branches kept on merge"
+  # Merge settings are left out (null) for users without push or admin rights.
+  if [[ "$squash" == "null" ]]; then
+    admin "merge settings"
+  else
+    [[ "$squash $merge $rebase" == "true false false" ]] || fail "not squash-only"
+    [[ "$title" == "PR_TITLE" ]] || fail "squash title is $title"
+    [[ "$delete" == "true" ]] || fail "branches kept on merge"
+  fi
   if token="$(gh api "repos/$repo/actions/permissions/workflow" --jq .default_workflow_permissions 2>/dev/null)"; then
     [[ "$token" == "read" ]] || fail "workflow token not read-only"
   else
     admin "workflow token"
   fi
   # The rules in force on the default branch, whichever ruleset sets them.
-  rules="$(gh api "repos/$repo/rules/branches/$branch" --jq '.[].type' 2>/dev/null || true)"
-  for rule in pull_request non_fast_forward deletion; do
-    grep -qx "$rule" <<<"$rules" || fail "default branch lacks rule $rule"
-  done
+  if ! rules="$(gh api "repos/$repo/rules/branches/$branch" --jq '.[].type' 2>/dev/null)"; then
+    fail "can't read the default branch rules"
+  elif [[ -z "$rules" ]] && gh api "repos/$repo/branches/$branch/protection" --silent 2>/dev/null; then
+    # Classic branch protection instead of a ruleset: protected, but not as
+    # apply-repo-settings.sh sets it up.
+    differs+=("default branch uses classic protection, not a ruleset")
+  else
+    for rule in pull_request non_fast_forward deletion; do
+      grep -qx "$rule" <<<"$rules" || fail "default branch lacks rule $rule"
+    done
+  fi
 
   if labels="$(gh api --paginate "repos/$repo/labels?per_page=100" --jq '.[].name' 2>/dev/null)"; then
     for label in P0 P1 P2 blocked; do
@@ -80,13 +100,23 @@ for repo in "${repos[@]}"; do
     fail "can't read labels"
   fi
 
-  case "$secret" in enabled) ;; unknown) admin "secret scanning" ;; *) fail "secret scanning off" ;; esac
-  case "$push" in enabled) ;; unknown) admin "push protection" ;; *) fail "push protection off" ;; esac
-  codeql="$(gh api "repos/$repo/code-scanning/default-setup" --jq .state 2>/dev/null || echo unavailable)"
-  if [[ "$codeql" != "configured" ]]; then
-    own="$(gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
-      --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path' 2>/dev/null || true)"
-    [[ -n "$own" ]] || fail "no CodeQL"
+  # Scanning and private reporting are free on public repos only (see
+  # apply-repo-settings.sh), so a private repo is noted, not failed.
+  if [[ "$private" == "true" ]]; then
+    differs+=("private repo: scanning and private reporting not checked")
+  else
+    case "$secret" in enabled) ;; unknown) admin "secret scanning" ;; *) fail "secret scanning off" ;; esac
+    case "$push" in enabled) ;; unknown) admin "push protection" ;; *) fail "push protection off" ;; esac
+    if ! codeql="$(gh api "repos/$repo/code-scanning/default-setup" --jq .state 2>/dev/null)"; then
+      codeql="unknown"
+    fi
+    if [[ "$codeql" != "configured" ]]; then
+      own="$(gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
+        --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path' 2>/dev/null || true)"
+      if [[ -z "$own" ]]; then
+        if [[ "$codeql" == "unknown" ]]; then admin "CodeQL"; else fail "no CodeQL"; fi
+      fi
+    fi
   fi
   if [[ "$private" == "false" ]]; then
     if pvr="$(gh api "repos/$repo/private-vulnerability-reporting" --jq .enabled 2>/dev/null)"; then
@@ -96,7 +126,6 @@ for repo in "${repos[@]}"; do
     fi
   fi
 
-  differs=()
   while IFS= read -r -d '' file; do
     rel="${file#"$root/core/"}"
     [[ "$rel" == "CLAUDE.md" ]] && continue
@@ -116,9 +145,12 @@ for repo in "${repos[@]}"; do
   done < <(find "$root/core" -type f ! -name .DS_Store -print0 | sort -z)
   # A command the template no longer has (removed or renamed) is listed, not
   # failed: a repo may also keep a command of its own.
-  while IFS= read -r name; do
-    [[ -n "$name" && ! -e "$root/core/.claude/commands/$name" ]] && differs+=(".claude/commands/$name (not in the template)")
-  done < <(gh api "repos/$repo/contents/.claude/commands?ref=$branch" --jq '.[].name' 2>/dev/null || true)
+  # gh prints an error body on stdout, so use the names only when the call worked.
+  if names="$(gh api "repos/$repo/contents/.claude/commands?ref=$branch" --jq '.[] | select(.type == "file") | .name' 2>/dev/null)"; then
+    while IFS= read -r name; do
+      [[ -n "$name" && ! -e "$root/core/.claude/commands/$name" ]] && differs+=(".claude/commands/$name (not in the template)")
+    done <<<"$names"
+  fi
 
   required="ok"
   if [[ ${#problems[@]} -gt 0 ]]; then
