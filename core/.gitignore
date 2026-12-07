@@ -1,7 +1,9 @@
 node_modules
 *.log
-.env
-.env.local
+# Every env file (.env.local, .env.production, ...) except the template. To
+# commit a file with public defaults only, add it with a ! line, like the example.
+.env*
+!.env.example
 .DS_Store
 /dist
 /coverage
@@ -9,6 +11,8 @@ node_modules
 # Claude Code (local settings only; .claude/commands/ is committed)
 .claude/settings.local.json
 .claude/worktrees/
+
+# Next (stacks/next)
 /.next
 /out
 playwright-report
