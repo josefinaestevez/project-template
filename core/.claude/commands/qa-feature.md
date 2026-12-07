@@ -24,7 +24,7 @@ Detect the project's scripts and run whichever exist, reporting pass/fail for ea
 If something fails, show the relevant error and whether it's caused by this change or pre-existing. Do not "fix" failing tests by weakening them.
 
 ## Step 3: Test plan (only what's relevant to this change)
-Build a checklist scoped to the change. Skip categories that don't apply, and say you skipped them. For each case give: ID, scenario, steps, expected result, priority (P0 must-pass / P1 / P2).
+Build a checklist scoped to the change. Skip categories that don't apply, and say you skipped them. For each case give: ID, scenario, steps, expected result, priority (must-pass / should / nice to have).
 
 - **Happy path**: the main flow(s) end to end.
 - **Edge cases & invalid input**: empty, very long, special characters, boundaries, duplicates, rapid double-clicks/double submits.
@@ -38,7 +38,7 @@ Build a checklist scoped to the change. Skip categories that don't apply, and sa
 
 ## Step 4: Execute what you can
 - Run every case you can verify automatically (existing tests, new tests, or a browser automation tool such as Playwright if available in the project or environment).
-- For P0 cases on critical logic that lack test coverage, propose the tests to add (show the code). Only write them into the repo if I approve.
+- For must-pass cases on critical logic that lack test coverage, propose the tests to add (show the code). Only write them into the repo if I approve.
 - Mark the rest as **manual**, with clear steps I can follow in a few minutes.
 
 ## Output
@@ -46,8 +46,8 @@ Save the plan and results to `docs/qa/<yyyy-mm-dd>-<feature-slug>.md` (if the re
 1. **Verdict**: ✅ Ready to deploy / ⚠️ Deploy with known issues / ❌ Not ready, with one-line reason.
 2. **Automated checks** results.
 3. **Test cases table**: `ID | Scenario | Priority | Type (auto/manual) | Status (pass/fail/not run)`.
-4. **Bugs found**: steps to reproduce, expected vs actual, suspected cause (`file:line`), suggested fix.
+4. **Bugs found**: severity (Blocker/Major/Minor), steps to reproduce, expected vs actual, suspected cause (`file:line`), suggested fix.
 5. **Manual checklist** for me to run.
 6. **Unrelated issues noticed** (kept separate so they don't block this deploy).
 
-Do not change application code in this pass; the report and any evidence you save under `docs/qa/` are the only files you write. Ask before fixing anything.
+Do not change application code in this pass; the report and any evidence you save under `docs/qa/` are the only files you write. Ask before fixing anything, and ask which bugs to leave for later and which unrelated issues to keep: each of those becomes a GitHub issue in this repo labelled `P0` if it is a Blocker, exploitable now or breaks the app; otherwise `P1` (Major) or `P2` (Minor). The labels come from project-template's `scripts/apply-repo-settings.sh`; if they are missing, tell me to run it rather than dropping the label.
