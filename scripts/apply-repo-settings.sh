@@ -14,6 +14,11 @@
 #   and the given status checks must pass (`--checks none` skips that rule,
 #   for repos whose PRs don't all get CI, such as bot-opened release PRs)
 # - the issue labels the Claude commands use: P0, P1, P2 and blocked
+# - secret scanning with push protection, and CodeQL code scanning (default
+#   setup, left alone if the repo has its own CodeQL workflow). Both are free
+#   for public repos; private repos need a paid add-on this script doesn't
+#   enable. These run last: a refusal is printed and the script exits 1, but
+#   the other settings are already applied
 #
 # Needs the gh CLI, logged in with admin rights on the repository.
 set -euo pipefail
@@ -76,10 +81,12 @@ checks="$trimmed"
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
-# Runs a gh api call, or only prints it with --dry-run.
+# Runs a gh api call, or only prints it with --dry-run (with the body, when it
+# is read from stdin).
 api() {
   if $dry_run; then
     echo "[dry-run] gh api $*"
+    if [[ " $* " == *" --input - "* ]]; then cat; fi
   else
     gh api "$@" --silent
   fi
@@ -157,4 +164,45 @@ else
   fi
 fi
 
+# Scanning comes last and never stops the script: it can be refused for reasons
+# that don't make the settings above wrong (plan, org policy, a setup already
+# running). Each refusal is printed, and the script then exits 1.
+warnings=0
+optional_api() {
+  local out
+  if $dry_run; then
+    api "$@"
+    return
+  fi
+  if ! out="$(gh api "$@" 2>&1 >/dev/null)"; then
+    echo "  not applied: $out" >&2
+    warnings=$((warnings + 1))
+  fi
+}
+
+echo "Secret scanning and push protection"
+optional_api -X PATCH "repos/$repo" --input - <<<'{"security_and_analysis":{"secret_scanning":{"status":"enabled"},"secret_scanning_push_protection":{"status":"enabled"}}}'
+
+# Default setup makes the uploads of a repo's own CodeQL workflow fail, so a
+# repo with one is left alone: an active workflow named after CodeQL, or past
+# CodeQL analyses from a workflow file (default setup's own key is dynamic/...).
+echo "Code scanning (CodeQL default setup)"
+own_codeql="$(
+  gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
+    --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path'
+  gh api "repos/$repo/code-scanning/analyses?tool_name=CodeQL&per_page=100" \
+    --jq '.[].analysis_key | select(startswith(".github/")) | sub(":.*"; "")' 2>/dev/null || true
+)"
+own_codeql="$(sort -u <<<"$own_codeql" | sed '/^$/d')"
+if [[ -n "$own_codeql" ]]; then
+  echo "  skipped: the repo has its own CodeQL workflow (${own_codeql//$'\n'/, })"
+else
+  optional_api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured
+  $dry_run || echo "  set up in the background; results appear on the repo's Security tab"
+fi
+
+if [[ $warnings -gt 0 ]]; then
+  echo "Done, with $warnings setting(s) not applied (see above)." >&2
+  exit 1
+fi
 echo "Done."
