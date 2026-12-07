@@ -77,7 +77,7 @@ prefix in those URLs.
   `blocked`; `scripts/apply-repo-settings.sh` creates these labels.
 - **Security scanning:** secret scanning with push protection, and CodeQL
   code scanning (default setup, no workflow file). Both are free for public
-  repos; the settings script skips them with a warning where the plan lacks them,
+  repos; the settings script applies them last and reports any refusal,
   and leaves CodeQL alone in a repo with its own CodeQL workflow.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped.
