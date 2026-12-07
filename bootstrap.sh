@@ -77,13 +77,13 @@ copy_tree "$root/core"
 echo "Stack '$stack' -> $target"
 copy_tree "$root/stacks/$stack"
 
-# Stack scripts and dependencies are declared in stacks/<stack>/stack.json.
-# Scripts are added to the target's package.json only when missing; the
+# Stack scripts, engines and dependencies are declared in stacks/<stack>/stack.json.
+# Scripts and engines.node are added to the target's package.json only when missing; the
 # dependencies are printed, not installed.
 stack_pkg="$root/stacks/$stack/stack.json"
 if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
   if ! command -v npm >/dev/null; then
-    echo "npm not found: add the scripts and devDependencies from stacks/$stack/stack.json by hand." >&2
+    echo "npm not found: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand." >&2
     echo "Partial: $copied copied, $skipped skipped; package.json was not updated."
     exit 0
   fi
@@ -100,10 +100,24 @@ if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
     const s = require(process.argv[1]).scripts || {}
     for (const [k, v] of Object.entries(s)) console.log(k + "\t" + v)
   ' "$stack_pkg")
-  deps="$(node -e 'console.log(Object.keys(require(process.argv[1]).devDependencies || {}).join(" "))' "$stack_pkg")"
+  engines="$(node -e 'console.log((require(process.argv[1]).engines || {}).node || "")' "$stack_pkg")"
+  if [[ -n "$engines" ]]; then
+    current="$(cd "$target" && npm pkg get engines.node | tr -d '{}"')"
+    if [[ -z "$current" || "$force" == true ]]; then
+      (cd "$target" && npm pkg set "engines.node=$engines")
+      echo "  set    engines.node ($engines)"
+    elif [[ "$current" == "$engines" ]]; then
+      echo "  skip   engines.node (exists)"
+    else
+      echo "  keep   engines.node $current; the stack uses $engines with .nvmrc $(cat "$root/core/.nvmrc"). Align them, or re-run with --force." >&2
+    fi
+  fi
+  # With their ranges, so npm doesn't pick newer versions than the stack was tested
+  # with (typescript is ~6.0: typescript-eslint and eslint-config-next accept <6.1).
+  deps="$(node -e 'console.log(Object.entries(require(process.argv[1]).devDependencies || {}).map(([k, v]) => JSON.stringify(k + "@" + v)).join(" "))' "$stack_pkg")"
   [[ -z "$deps" ]] || echo "Install the dev dependencies: npm install -D $deps"
 elif [[ -f "$stack_pkg" ]]; then
-  echo "No package.json in $target: add the scripts and devDependencies from stacks/$stack/stack.json by hand."
+  echo "No package.json in $target: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand."
 fi
 
 echo "Done: $copied copied, $skipped skipped."
