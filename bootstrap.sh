@@ -5,7 +5,7 @@
 #   ./bootstrap.sh --stack nuxt [--target DIR] [--force]
 #   ./bootstrap.sh --list
 #
-# Then, for GitHub settings (rulesets, squash-only, Dependabot):
+# Then, for GitHub settings (rulesets, squash-only, Dependabot, issue labels):
 #   scripts/apply-repo-settings.sh OWNER/REPO [--checks check,lighthouse]
 set -euo pipefail
 

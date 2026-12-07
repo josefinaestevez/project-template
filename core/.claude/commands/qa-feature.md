@@ -46,8 +46,8 @@ Save the plan and results to `docs/qa/<yyyy-mm-dd>-<feature-slug>.md` (if the re
 1. **Verdict**: ✅ Ready to deploy / ⚠️ Deploy with known issues / ❌ Not ready, with one-line reason.
 2. **Automated checks** results.
 3. **Test cases table**: `ID | Scenario | Priority | Type (auto/manual) | Status (pass/fail/not run)`.
-4. **Bugs found**: steps to reproduce, expected vs actual, suspected cause (`file:line`), suggested fix.
+4. **Bugs found**: severity (Blocker/Major/Minor), steps to reproduce, expected vs actual, suspected cause (`file:line`), suggested fix.
 5. **Manual checklist** for me to run.
 6. **Unrelated issues noticed** (kept separate so they don't block this deploy).
 
-Do not change application code in this pass; the report and any evidence you save under `docs/qa/` are the only files you write. Ask before fixing anything. Bugs we don't fix before this deploy, and unrelated issues I keep, become GitHub issues in this repo labelled `P0` if one is exploitable now or breaks the app, whatever its severity; otherwise `P1` (Major) or `P2` (Minor). The labels come from `scripts/apply-repo-settings.sh`; if one is missing, create it (`gh label create P1 --force`) rather than dropping it.
+Do not change application code in this pass; the report and any evidence you save under `docs/qa/` are the only files you write. Ask before fixing anything, and ask which bugs to leave for later and which unrelated issues to keep: each of those becomes a GitHub issue in this repo labelled `P0` if it is a Blocker, exploitable now or breaks the app; otherwise `P1` (Major) or `P2` (Minor). The labels come from project-template's `scripts/apply-repo-settings.sh`; if they are missing, tell me to run it rather than dropping the label.

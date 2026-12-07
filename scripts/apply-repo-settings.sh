@@ -102,6 +102,21 @@ echo "Workflow token: read-only (Actions may open PRs: $actions_prs)"
 api -X PUT "repos/$repo/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews="$actions_prs"
 
+# Before the ruleset, which fails on plans without rulesets for private repos.
+echo "Issue labels"
+while IFS='|' read -r name color description; do
+  if $dry_run; then
+    echo "[dry-run] gh label create $name --force"
+  else
+    gh label create "$name" -R "$repo" --color "$color" --description "$description" --force >/dev/null
+  fi
+done <<'LABELS'
+P0|B60205|Highest priority
+P1|D93F0B|High priority
+P2|FBCA04|Normal priority
+blocked|6A737D|Waiting on something before work can continue
+LABELS
+
 echo "Ruleset '$ruleset_name' (required checks: ${checks//$'\n'/, })"
 body="$(jq -n --arg name "$ruleset_name" --arg checks "$checks" '{
   name: $name,
@@ -141,19 +156,5 @@ else
     gh api -X POST "repos/$repo/rulesets" --input - --silent <<<"$body"
   fi
 fi
-
-echo "Issue labels"
-while IFS='|' read -r name color description; do
-  if $dry_run; then
-    echo "[dry-run] gh label create $name --force"
-  else
-    gh label create "$name" -R "$repo" --color "$color" --description "$description" --force >/dev/null
-  fi
-done <<'LABELS'
-P0|B60205|Highest priority
-P1|D93F0B|High priority
-P2|FBCA04|Normal priority
-blocked|B60205|Waiting on something before work can continue
-LABELS
 
 echo "Done."

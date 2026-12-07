@@ -19,7 +19,7 @@ core/                   Every repo gets these
 stacks/nuxt/            Nuxt (static site): ESLint, tsconfig, Lighthouse CI
 stacks/next/            Next: ESLint, tsconfig, Vitest with coverage, Playwright + E2E workflow
 scripts/
-  apply-repo-settings.sh  GitHub settings, ruleset, Dependabot
+  apply-repo-settings.sh  GitHub settings, ruleset, Dependabot, issue labels
 bootstrap.sh            Copies core + a stack into a project
 ```
 
