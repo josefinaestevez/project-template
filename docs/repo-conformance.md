@@ -27,3 +27,25 @@ this report: PR template and weekly link check added. No `CLAUDE.md` and no
 veyra, phase and jochi-portfolio require a CI job named `check`, so the
 template's job and default required check were renamed from `build` to `check`
 (#14). work-portfolio still requires `build`; see work-portfolio#45.
+
+## Re-check, 2026-12-07
+
+Settings conform in every repo: squash-only with `PR_TITLE`, branches deleted
+on merge, read-only workflow token, and a ruleset on the default branch. auth
+now has its ruleset. work-portfolio has no `ci.yml` on purpose: its
+`pages.yml` runs the required `check` job before deploying.
+
+The shared files differ only where a repo adds to them (CI steps, Dependabot
+directories, ignores). `.vscode/settings.json` is not in any repo yet; that is
+#18.
+
+Labels `P0`, `P1`, `P2` and `blocked` now exist in every repo, and
+`scripts/apply-repo-settings.sh` creates them from now on. The updated commands
+(`/codebase-audit` with security and scalability, `/readme`, findings tracked as
+issues) went to every repo:
+[ui#68](https://github.com/josefinaestevez/ui/pull/68),
+[auth#41](https://github.com/josefinaestevez/auth/pull/41),
+[jochi-portfolio#65](https://github.com/josefinaestevez/jochi-portfolio/pull/65),
+[work-portfolio#54](https://github.com/josefinaestevez/work-portfolio/pull/54),
+[veyra#129](https://github.com/josefinaestevez/veyra/pull/129),
+[phase#117](https://github.com/josefinaestevez/phase/pull/117).
