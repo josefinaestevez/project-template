@@ -16,6 +16,10 @@ updates:
       interval: monthly
     commit-message:
       prefix: "chore"
+    # @types/node follows the Node major in .nvmrc and engines; bump them together.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         update-types:

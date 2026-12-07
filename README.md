@@ -36,8 +36,8 @@ bootstrap.sh            Copies core + a stack into a project
    ```
 
    Existing files are skipped, so it's safe to re-run (`--force` overwrites).
-   Scripts missing from `package.json` are added, and the dev dependencies the
-   stack needs are printed.
+   Scripts and `engines.node` missing from `package.json` are added, and the
+   dev dependencies the stack needs are printed with their version ranges.
 
 3. Apply the GitHub settings once the repo exists:
 
@@ -68,8 +68,9 @@ prefix in those URLs.
   one workflow fits any stack. Scripts a repo doesn't define are skipped.
 - **One Node version:** the current LTS, in `.nvmrc` (26, supported until
   April 2029). CI reads it, and `@types/node` and `engines.node` follow it (a
-  Vercel app sets `engines.node` to `26.x`, which picks the runtime). Change
-  all three together.
+  Vercel app sets `engines.node` to `26.x`, which picks the runtime; bootstrap
+  sets it from the stack). Change all three together; Dependabot leaves
+  `@types/node` majors alone for that reason.
 - **Squash-only merges.** The PR title is the commit title, written as a
   conventional commit; the branch commits go in the body, so `Co-Authored-By`
   lines are kept.
@@ -99,7 +100,7 @@ prefix in those URLs.
 ## Adding a stack
 
 Create `stacks/<name>/` with the files that only that stack needs, and a
-`stack.json` listing its `scripts` and `devDependencies` (not copied, only
+`stack.json` listing its `scripts`, `engines` and `devDependencies` (not copied, only
 read by `bootstrap.sh`). Add a stack when a real project needs it, so every
 stack in here has been used at least once. Plain JS isn't here yet
 for that reason. `next` came from veyra and phase: what both repos share is in

@@ -15,7 +15,10 @@
     "eslint-config-prettier": "^10.1.9",
     "nuxt": "^4.7.1",
     "prettier": "^3.10.2",
-    "typescript": "^6.0.3",
+    "typescript": "~6.0.3",
     "vue-tsc": "^3.4.0"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

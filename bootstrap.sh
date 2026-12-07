@@ -77,8 +77,8 @@ copy_tree "$root/core"
 echo "Stack '$stack' -> $target"
 copy_tree "$root/stacks/$stack"
 
-# Stack scripts and dependencies are declared in stacks/<stack>/stack.json.
-# Scripts are added to the target's package.json only when missing; the
+# Stack scripts, engines and dependencies are declared in stacks/<stack>/stack.json.
+# Scripts and engines.node are added to the target's package.json only when missing; the
 # dependencies are printed, not installed.
 stack_pkg="$root/stacks/$stack/stack.json"
 if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
@@ -100,7 +100,18 @@ if [[ -f "$stack_pkg" && -f "$target/package.json" ]]; then
     const s = require(process.argv[1]).scripts || {}
     for (const [k, v] of Object.entries(s)) console.log(k + "\t" + v)
   ' "$stack_pkg")
-  deps="$(node -e 'console.log(Object.keys(require(process.argv[1]).devDependencies || {}).join(" "))' "$stack_pkg")"
+  engines="$(node -e 'console.log((require(process.argv[1]).engines || {}).node || "")' "$stack_pkg")"
+  if [[ -n "$engines" ]]; then
+    current="$(cd "$target" && npm pkg get engines.node | tr -d '{}"')"
+    if [[ -z "$current" || "$force" == true ]]; then
+      (cd "$target" && npm pkg set "engines.node=$engines")
+      echo "  set    engines.node ($engines)"
+    else
+      echo "  skip   engines.node (exists)"
+    fi
+  fi
+  # With their ranges, so npm doesn't pick a newer major (TypeScript 7 breaks the linters).
+  deps="$(node -e 'console.log(Object.entries(require(process.argv[1]).devDependencies || {}).map(([k, v]) => `"${k}@${v}"`).join(" "))' "$stack_pkg")"
   [[ -z "$deps" ]] || echo "Install the dev dependencies: npm install -D $deps"
 elif [[ -f "$stack_pkg" ]]; then
   echo "No package.json in $target: add the scripts and devDependencies from stacks/$stack/stack.json by hand."
