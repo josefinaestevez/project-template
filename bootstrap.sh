@@ -2,7 +2,11 @@
 # Copies the shared setup into a project. Safe to re-run: files that already
 # exist are left alone unless you pass --force.
 #
-#   ./bootstrap.sh --stack nuxt [--target DIR] [--force]
+# --update is for a project that already uses the template: files the template
+# owns outright (.claude/commands/) are replaced, new files are added, and every
+# other file that differs from the template is listed for you to merge by hand.
+#
+#   ./bootstrap.sh --stack nuxt [--target DIR] [--force | --update]
 #   ./bootstrap.sh --list
 #
 # Then, for GitHub settings (rulesets, squash-only, Dependabot, secret scanning, CodeQL,
@@ -14,9 +18,12 @@ root="$(cd "$(dirname "$0")" && pwd)"
 stack=""
 target="."
 force=false
+update=false
+updated=0
+differs=()
 
 usage() {
-  echo "Usage: $0 --stack <name> [--target DIR] [--force] | --list" >&2
+  echo "Usage: $0 --stack <name> [--target DIR] [--force | --update] | --list" >&2
   exit 2
 }
 
@@ -29,6 +36,7 @@ while [[ $# -gt 0 ]]; do
     --stack) [[ $# -ge 2 ]] || usage; stack="$2"; shift 2 ;;
     --target) [[ $# -ge 2 ]] || usage; target="$2"; shift 2 ;;
     --force) force=true; shift ;;
+    --update) update=true; shift ;;
     --list) list_stacks; exit 0 ;;
     -h|--help) usage ;;
     *) echo "Unknown option: $1" >&2; usage ;;
@@ -36,6 +44,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$stack" ]] || usage
+! { $force && $update; } || { echo "--force and --update can't be combined." >&2; usage; }
 [[ -d "$root/stacks/$stack" ]] || {
   echo "Unknown stack '$stack'. Available: $(list_stacks | tr '\n' ' ')" >&2
   exit 1
@@ -56,8 +65,25 @@ copy_tree() {
     rel="${file#"$src"/}"
     dest="$target/$rel"
     if [[ -e "$dest" && "$force" == false ]]; then
-      echo "  skip   $rel (exists)"
-      skipped=$((skipped + 1))
+      if ! $update || [[ "$rel" == "CLAUDE.md" || "$rel" == "README.md" ]]; then
+        # Filled-in templates always differ from the template; never compared.
+        echo "  skip   $rel (exists)"
+        skipped=$((skipped + 1))
+        continue
+      fi
+      if cmp -s "$file" "$dest"; then
+        skipped=$((skipped + 1))
+        continue
+      fi
+      if [[ "$rel" != .claude/commands/* ]]; then
+        echo "  differ $rel"
+        differs+=("$rel")
+        skipped=$((skipped + 1))
+        continue
+      fi
+      cp -p "$file" "$dest"
+      echo "  update $rel"
+      updated=$((updated + 1))
       continue
     fi
     mkdir -p "$(dirname "$dest")"
@@ -120,4 +146,12 @@ elif [[ -f "$stack_pkg" ]]; then
   echo "No package.json in $target: add the scripts, engines and devDependencies from stacks/$stack/stack.json by hand."
 fi
 
-echo "Done: $copied copied, $skipped skipped."
+if $update; then
+  echo "Done: $copied copied, $updated updated, $skipped kept."
+  if [[ ${#differs[@]} -gt 0 ]]; then
+    echo "These differ from the template; merge what applies by hand (diff against $root/core or the stack):"
+    printf '  %s\n' "${differs[@]}"
+  fi
+else
+  echo "Done: $copied copied, $skipped skipped."
+fi

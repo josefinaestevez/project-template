@@ -59,6 +59,13 @@ jobs:
             # Captured first: `| grep -q` would stop reading early and fail on SIGPIPE.
             again="$(./bootstrap.sh --stack "$stack" --target "$pkg")"
             grep -q "skip   engines.node" <<<"$again"
+            # --update replaces a changed command and only lists other changes.
+            echo "old" >"$dir/$stack/.claude/commands/qa-app.md"
+            echo "# local" >>"$dir/$stack/.gitignore"
+            update="$(./bootstrap.sh --stack "$stack" --target "$dir/$stack" --update)"
+            cmp -s core/.claude/commands/qa-app.md "$dir/$stack/.claude/commands/qa-app.md"
+            grep -q "differ .gitignore" <<<"$update"
+            grep -q "# local" "$dir/$stack/.gitignore"
           done
       - name: Settings script rejects missing arguments
         run: |
@@ -66,3 +73,27 @@ jobs:
             echo "Expected a usage error" >&2
             exit 1
           fi
+      # Check-name parsing had bugs before (#5, #8); --print-checks runs it
+      # without a GitHub call.
+      - name: Settings script parses check names
+        run: |
+          set -euo pipefail
+          s=scripts/apply-repo-settings.sh
+          expect() {
+            local want="$1"; shift
+            local got
+            got="$("$s" "$@" --print-checks | paste -sd '|' -)"
+            [[ "$got" == "$want" ]] || { echo "$*: got '$got', want '$want'" >&2; exit 1; }
+          }
+          expect "check"
+          expect "unit|e2e" --checks unit,e2e
+          expect "unit|e2e" --checks "unit, e2e"
+          expect "unit|e2e" --checks unit,e2e --check unit
+          expect "e2e (signed in, local)" --check "e2e (signed in, local)"
+          expect "none" --checks none
+          for bad in "none,x" "a,,b"; do
+            if "$s" --checks "$bad" --print-checks 2>/dev/null; then
+              echo "--checks $bad: expected an error" >&2
+              exit 1
+            fi
+          done

@@ -21,6 +21,7 @@ stacks/nuxt/            Nuxt (static site): ESLint, tsconfig, Lighthouse CI
 stacks/next/            Next: ESLint, tsconfig, Vitest with coverage, Playwright + E2E workflow
 scripts/
   apply-repo-settings.sh  GitHub settings, ruleset, Dependabot, security scanning, issue labels
+  check-conformance.sh    Read-only check of every repo in repos.txt against the template
 bootstrap.sh            Copies core + a stack into a project
 ```
 
@@ -53,6 +54,21 @@ bootstrap.sh            Copies core + a stack into a project
    The required check is the job name in `.github/workflows/ci.yml` (`check`). If
    you rename that job, or a repo still requires the old name `build`, run the
    script again with the new names in the same change as the workflow.
+
+## Keep existing repos in step
+
+After a change here, check every repo and bring each one up to date:
+
+```bash
+scripts/check-conformance.sh                    # every repo in scripts/repos.txt, read-only
+./bootstrap.sh --stack next --target ../my-app --update
+```
+
+The check fails on what every repo must have (settings, labels, security
+scanning, the Claude commands as they are here) and lists the other shared
+files that differ, since repos add to those. `--update` replaces the Claude
+commands, adds missing files and lists the files that differ, to merge by hand.
+Add a new repo to `scripts/repos.txt`.
 
 ### The Nuxt stack's Lighthouse job
 

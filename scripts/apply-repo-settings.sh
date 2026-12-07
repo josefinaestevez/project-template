@@ -26,6 +26,7 @@ set -euo pipefail
 
 usage() {
   echo "Usage: $0 OWNER/REPO [--checks check,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]" >&2
+  echo "       $0 [--checks ...] [--check NAME]... --print-checks   (print the parsed check names; no GitHub calls)" >&2
   exit 2
 }
 
@@ -34,6 +35,7 @@ checks="check"      # newline-separated names, so a name may contain commas
 checks_given=false
 dry_run=false
 actions_prs=false
+print_checks=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -47,13 +49,14 @@ while [[ $# -gt 0 ]]; do
       shift 2 ;;
     --allow-actions-prs) actions_prs=true; shift ;;
     --dry-run) dry_run=true; shift ;;
+    --print-checks) print_checks=true; shift ;;
     -h|--help) usage ;;
     -*) echo "Unknown option: $1" >&2; usage ;;
     *) [[ -z "$repo" ]] || usage; repo="$1"; shift ;;
   esac
 done
 
-[[ "$repo" == */* ]] || usage
+[[ "$repo" == */* ]] || $print_checks || usage
 
 # Names are newline-separated here (see above). Trim the whitespace around each
 # one, so "unit, e2e" does not create a check named " e2e" that
@@ -79,6 +82,10 @@ if $has_none && [[ $count -gt 1 ]]; then
   exit 2
 fi
 checks="$trimmed"
+if $print_checks; then
+  printf '%s\n' "$checks"
+  exit 0
+fi
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 command -v jq >/dev/null || { echo "jq not found" >&2; exit 1; }
 
