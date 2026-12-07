@@ -66,6 +66,10 @@ prefix in those URLs.
 - **Same script names in every repo:** `lint`, `format:check`, `typecheck`,
   `build`, `test`. The CI workflow and the Claude commands call these names, so
   one workflow fits any stack. Scripts a repo doesn't define are skipped.
+- **One Node version:** the current LTS, in `.nvmrc` (26, supported until
+  April 2029). CI reads it, and `@types/node` and `engines.node` follow it (a
+  Vercel app sets `engines.node` to `26.x`, which picks the runtime). Change
+  all three together.
 - **Squash-only merges.** The PR title is the commit title, written as a
   conventional commit; the branch commits go in the body, so `Co-Authored-By`
   lines are kept.
