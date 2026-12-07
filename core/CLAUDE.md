@@ -46,6 +46,7 @@ Claude Code commands live in `.claude/commands/`:
 - `/codebase-audit [path]`: periodic review of code quality, security and scalability.
 - `/readme [focus]`: check the README against the code and rewrite it.
 
-Findings we keep become GitHub issues labelled `P0`, `P1` or `P2`.
+Findings we keep from these commands become GitHub issues labelled `P0`
+(exploitable now or breaks the app), `P1` or `P2`; fixes close them (`Closes #N`).
 
 Reports are saved in `docs/codebase-audit.md` and `docs/qa/`.

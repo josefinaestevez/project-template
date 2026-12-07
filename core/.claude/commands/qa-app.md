@@ -55,4 +55,4 @@ Save to `docs/qa/<yyyy-mm-dd>-full-app.md` (if the repo has a `format:check` scr
 8. **Manual checklist**.
 9. **Recommended fix order** — grouped into small batches.
 
-Then stop and ask which items to keep. For each one I keep, open a GitHub issue in this repo (`gh issue create`) with the repro steps and a label `P0` (Blocker or security), `P1` (Major) or `P2` (Minor, polish). Then ask which items to fix.
+Then stop and ask which items to keep. For each one I keep, open a GitHub issue in this repo (`gh issue create`) with the repro steps and the label `P0` if it is exploitable now or breaks the app, whatever its severity; otherwise `P1` (Major) or `P2` (Minor, polish). The labels come from `scripts/apply-repo-settings.sh`; if one is missing, create it (`gh label create P1 --force`) rather than dropping it. Then ask which items to fix, and reference their issues in the commit or PR (`Closes #N`).

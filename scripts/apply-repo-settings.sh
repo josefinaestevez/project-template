@@ -13,6 +13,7 @@
 # - a ruleset on the default branch: no deletion, no force-push, PRs required,
 #   and the given status checks must pass (`--checks none` skips that rule,
 #   for repos whose PRs don't all get CI, such as bot-opened release PRs)
+# - the issue labels the Claude commands use: P0, P1, P2 and blocked
 #
 # Needs the gh CLI, logged in with admin rights on the repository.
 set -euo pipefail
@@ -140,5 +141,19 @@ else
     gh api -X POST "repos/$repo/rulesets" --input - --silent <<<"$body"
   fi
 fi
+
+echo "Issue labels"
+while IFS='|' read -r name color description; do
+  if $dry_run; then
+    echo "[dry-run] gh label create $name --force"
+  else
+    gh label create "$name" -R "$repo" --color "$color" --description "$description" --force >/dev/null
+  fi
+done <<'LABELS'
+P0|B60205|Highest priority
+P1|D93F0B|High priority
+P2|FBCA04|Normal priority
+blocked|B60205|Waiting on something before work can continue
+LABELS
 
 echo "Done."
