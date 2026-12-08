@@ -2,7 +2,7 @@
 // Shows the same aggregate the assertions use (median run) and reads the
 // minimums from lighthouserc.json. In GitHub Actions it also writes the table
 // to the job summary.
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
@@ -27,13 +27,19 @@ const cell = (score, min) => {
   return value >= min ? `${value}` : `**${value}** ❌`;
 };
 
-// Pages are listed without the base path set by lighthouse.sh (BASE_PATH).
-const basePath = (process.env.BASE_PATH ?? "/").replace(/\/$/, "");
+// Pages are listed without the base path, which lighthouse.sh writes next to
+// the reports. It starts and ends with "/".
+const basePathFile = ".lighthouse/reports/base-path";
+const basePath = existsSync(basePathFile) ? readFileSync(basePathFile, "utf8") : "/";
+const pagePath = (url) => {
+  const { pathname } = new URL(url);
+  return pathname.startsWith(basePath) ? pathname.slice(basePath.length - 1) : pathname;
+};
 
 const rows = manifest
   .filter((run) => run.isRepresentativeRun)
   .map((run) => {
-    const page = new URL(run.url).pathname.replace(basePath, "") || "/";
+    const page = pagePath(run.url);
     const scores = categories.map(({ key, min }) => cell(run.summary[key], min));
     return `| \`${page}\` | ${scores.join(" | ")} |`;
   });
