@@ -74,8 +74,8 @@ Add a new repo to `scripts/repos.txt`.
 
 `stacks/nuxt/lighthouserc.json` checks `/` and `/about/`. Edit the `url` list to
 the pages of the new site (a missing page fails the job). For a site served under a
-sub-path, set `BASE_PATH` in `.github/workflows/lighthouse.yml` and put the same
-prefix in those URLs.
+sub-path, set `BASE_PATH` in `.github/workflows/lighthouse.yml` (starting and
+ending with `/`, as in `/my-repo/`) and put the same prefix in those URLs.
 
 ## The conventions it sets
 
