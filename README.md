@@ -104,7 +104,8 @@ prefix in those URLs.
   public repos; the settings script applies them last, reports any refusal, and
   leaves CodeQL alone in a repo with its own CodeQL workflow.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
-  grouped.
+  grouped. Version updates wait until a release is 7 days old; security updates
+  don't.
 - **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
   generated code needs no reformatting), trailing commas (es5), 2 spaces, 120
   columns. Embedded code in `*.md` (fenced blocks) is left as written
