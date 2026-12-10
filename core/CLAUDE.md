@@ -48,7 +48,8 @@ Claude Code commands live in `.claude/commands/`, except `/code-review`, which i
 - `/seo-audit [pages]`: check crawlability, metadata, canonical URLs and structured data; run it again when pages or routes change.
 - `/code-review <PR>`: run after opening a PR, and fix what it finds before calling the PR ready.
 
-Findings we keep from these commands become GitHub issues labelled `P0`
+Findings we keep from the other commands become GitHub issues labelled `P0`
 (exploitable now or breaks the app), `P1` or `P2`; fixes close them (`Closes #N`).
+`/code-review` findings are fixed in the PR itself, not filed as issues.
 
 Reports are saved in `docs/codebase-audit.md`, `docs/seo-audit.md` and `docs/qa/`.
