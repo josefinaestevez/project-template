@@ -105,7 +105,8 @@ ending with `/`, as in `/my-repo/`) and put the same prefix in those URLs.
   leaves CodeQL alone in a repo with its own CodeQL workflow.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped. Version updates wait until a release is 7 days old; security updates
-  don't.
+  don't. Dependabot doesn't see the `@lhci/cli` fallback version in
+  `core/.claude/commands/seo-audit.md`; bump it by hand.
 - **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
   generated code needs no reformatting), trailing commas (es5), 2 spaces, 120
   columns. Embedded code in `*.md` (fenced blocks) is left as written
