@@ -8,8 +8,10 @@ permissions:
   contents: read
 
 concurrency:
+  # Cancel only older runs of the same pull request: a run on the default
+  # branch always finishes, so every commit there gets a result.
   group: lighthouse-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # The job name `lighthouse` is a required status check when the repo is set
