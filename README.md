@@ -12,7 +12,7 @@ commands for Nuxt, Next or plain JS. What differs is in `stacks/`.
 
 ```
 core/                   Every repo gets these
-  .claude/commands/       /codebase-audit, /qa-app, /qa-feature, /readme
+  .claude/commands/       /codebase-audit, /qa-app, /qa-feature, /readme, /seo-audit
   .github/                dependabot.yml, CI, weekly link check, PR template
   CLAUDE.md               Skeleton to fill in
   SECURITY.md             How to report a vulnerability privately
