@@ -10,10 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  # Cancel only older runs of the same pull request: a run on the default
-  # branch always finishes, so every commit there gets a result.
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A new push to a pull request cancels its older run. Other runs (pushes to
+  # the default branch, manual runs) get a group of their own, so none is
+  # cancelled or replaced while queued and every commit there gets a result.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   # The job name `check` is the required status check set by

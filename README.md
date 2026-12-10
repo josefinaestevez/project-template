@@ -106,7 +106,7 @@ ending with `/`, as in `/my-repo/`) and put the same prefix in those URLs.
 - **Dependabot** for GitHub Actions and npm, monthly, minor and patch updates
   grouped. Version updates wait until a release is 7 days old; security updates
   don't. Dependabot doesn't see the `@lhci/cli` fallback version in
-  `.claude/commands/seo-audit.md`; bump it by hand.
+  `core/.claude/commands/seo-audit.md`; bump it by hand.
 - **Prettier:** double quotes and semicolons (the TypeScript/React defaults, so
   generated code needs no reformatting), trailing commas (es5), 2 spaces, 120
   columns. Embedded code in `*.md` (fenced blocks) is left as written
