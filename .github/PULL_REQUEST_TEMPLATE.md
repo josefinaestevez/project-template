@@ -6,6 +6,6 @@
 
 - [ ] CI passes (`lint`, `format:check`, `typecheck`, `build`, `test`)
 - [ ] Docs updated if behaviour changed
-- [ ] `/code-review` run on this PR and its findings fixed before marking it ready
+- [ ] `/code-review high` run on this PR and its findings fixed before marking it ready
 
 Closes #
