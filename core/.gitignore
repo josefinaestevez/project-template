@@ -26,6 +26,6 @@ next-env.d.ts
 /.data
 nuxt.d.ts
 
-# Lighthouse CI (stacks/nuxt)
+# Lighthouse CI (stacks/nuxt and /seo-audit)
 /.lighthouse
 /.lighthouseci
