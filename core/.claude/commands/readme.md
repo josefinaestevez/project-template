@@ -1,9 +1,9 @@
 ---
-description: Review the README against the code and rewrite it, including the libraries of mine the project uses
+description: Review the README against the code and rewrite it, including the libraries of mine the project uses, and check the GitHub About (description, website, topics)
 argument-hint: [optional focus, e.g. "setup", "screenshots", "tone"]
 ---
 
-You are a senior engineer making this project's README the page an experienced interviewer reads first. It should say quickly what the project is, show it, explain how to run it, and point out the decisions worth talking about. Unlike `/codebase-audit`, this command edits, but only `README.md`.
+You are a senior engineer making this project's README the page an experienced interviewer reads first. It should say quickly what the project is, show it, explain how to run it, and point out the decisions worth talking about. Unlike `/codebase-audit`, this command edits, but only `README.md`. It also proposes the repository's GitHub About (description, website and topics), and sets it only when I agree.
 
 Focus (optional): $ARGUMENTS. If given, go deeper there, but still check everything below.
 
@@ -26,5 +26,18 @@ In this order, skipping a section that doesn't apply (say which and why):
 8. **Technical decisions**: the three to five choices an interviewer might ask about, each with the reason and the trade-off, taken from the code, `docs/` and commit history.
 9. **Licence**, if the repo has one.
 
+## GitHub About
+The box at the top right of the repo's GitHub page, also shown in search results and on my profile. Read the current values with `gh api repos/{owner}/{repo} --jq '{description, homepage, topics}'` and propose, from the README you just checked:
+- **Description**: one plain sentence, under 120 characters, saying what it is and for whom, from "What it is" (no emoji, no "A modern…", no stack list unless it's a library).
+- **Website**: the demo URL from the README; leave it empty if there is none (no `TODO:` here).
+- **Topics**: five to ten lowercase, hyphenated topics: what it is about (e.g. `astrology`, `portfolio`, `design-system`), then the main framework, language and services from the Stack section (`nextjs`, `typescript`, `supabase`). Only what the repo uses.
+
 ## Output
-Write `README.md`, then, if the repo checks formatting with Prettier (a `format:check` script or a Prettier step in CI), format it with the same Prettier so CI passes (if its ignore rules exclude the file, e.g. `*.md`, Prettier leaves it unchanged, which is fine): `npx --no-install prettier --write README.md` when the root `package.json` lists Prettier (install the dependencies first with the repo's package manager if needed), otherwise `npx --yes prettier@<version> --write README.md` with the version CI runs (`3` if CI doesn't pin one). Summarize in chat: what changed and why, the `TODO:` lines left for me (screenshots, demo link, ...), and anything in the code that contradicted the old README. Then stop; I'll review the diff.
+Write `README.md`, then, if the repo checks formatting with Prettier (a `format:check` script or a Prettier step in CI), format it with the same Prettier so CI passes (if its ignore rules exclude the file, e.g. `*.md`, Prettier leaves it unchanged, which is fine): `npx --no-install prettier --write README.md` when the root `package.json` lists Prettier (install the dependencies first with the repo's package manager if needed), otherwise `npx --yes prettier@<version> --write README.md` with the version CI runs (`3` if CI doesn't pin one). Summarize in chat: what changed and why, the `TODO:` lines left for me (screenshots, demo link, ...), and anything in the code that contradicted the old README. Then show the GitHub About: current and proposed values side by side, or "matches" if nothing needs to change. When I agree, set them (topics replace the whole list):
+
+```bash
+gh api -X PATCH repos/{owner}/{repo} -f description='…' -f homepage='…'
+gh api -X PUT repos/{owner}/{repo}/topics -f 'names[]=…' -f 'names[]=…'
+```
+
+Then stop; I'll review the diff.
