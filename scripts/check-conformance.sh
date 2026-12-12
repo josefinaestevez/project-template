@@ -9,13 +9,15 @@
 #   workflow token, and the default branch protected (PRs, no force-push or
 #   deletion), whichever ruleset sets it
 # - issue labels P0, P1, P2 and blocked
+# - a GitHub About description (/readme proposes one)
 # - secret scanning with push protection, CodeQL (default setup or the repo's
 #   own workflow), and private vulnerability reporting on public repos
 # - the Claude commands in .claude/commands/ identical to core/ (bootstrap.sh
 #   --update replaces them)
 # Reported only: every other file in core/ that is missing or differs, since
 # repos may add to them (CI steps, ignores), and commands the template doesn't
-# have. CLAUDE.md is never compared. A repo that can't be read gets its own row.
+# have, and an About with no topics. CLAUDE.md is never compared. A repo that
+# can't be read gets its own row.
 # Private repos skip the scanning checks (public-only for free), and classic
 # branch protection is noted rather than failed.
 #
@@ -58,13 +60,17 @@ admin() { problems+=("$1 unknown (needs admin)"); failed=1; }
 for repo in "${repos[@]}"; do
   problems=()
   # Any failed call for one repo is reported in its row; the run goes on.
-  if ! info="$(gh api "repos/$repo" --jq '[.default_branch, .private, .allow_squash_merge, .allow_merge_commit, .allow_rebase_merge, .squash_merge_commit_title, .delete_branch_on_merge, (.security_and_analysis.secret_scanning.status // "unknown"), (.security_and_analysis.secret_scanning_push_protection.status // "unknown")] | map(tostring) | join(" ")' 2>/dev/null)"; then
+  if ! info="$(gh api "repos/$repo" --jq '[.default_branch, .private, .allow_squash_merge, .allow_merge_commit, .allow_rebase_merge, .squash_merge_commit_title, .delete_branch_on_merge, (.security_and_analysis.secret_scanning.status // "unknown"), (.security_and_analysis.secret_scanning_push_protection.status // "unknown"), ((.description // "") | length), (.topics | length)] | map(tostring) | join(" ")' 2>/dev/null)"; then
     echo "| $repo | **can't read the repository** | - |"
     failed=1
     continue
   fi
-  read -r branch private squash merge rebase title delete secret push <<<"$info"
+  read -r branch private squash merge rebase title delete secret push description topics <<<"$info"
   differs=()
+
+  # The About box: /readme proposes the description, website and topics.
+  [[ "$description" -gt 0 ]] || fail "no description"
+  [[ "$topics" -gt 0 ]] || differs+=("no topics")
 
   # Merge settings are left out (null) for users without push or admin rights.
   if [[ "$squash" == "null" ]]; then

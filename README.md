@@ -87,6 +87,9 @@ ending with `/`, as in `/my-repo/`) and put the same prefix in those URLs.
   stacks set `engines.node` to `26.x`, from which hosts such as Vercel pick the
   runtime; bootstrap adds it and warns when a project's differs). Change all
   three together; Dependabot leaves `@types/node` majors alone for that reason.
+- **A GitHub About on every repo:** a one-sentence description, the demo URL
+  as website, and topics. `/readme` proposes them from the README and sets them
+  once you agree; `check-conformance.sh` fails a repo with no description.
 - **Squash-only merges.** The PR title is the commit title, written as a
   conventional commit; the branch commits go in the body, so `Co-Authored-By`
   lines are kept.
