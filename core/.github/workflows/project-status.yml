@@ -23,8 +23,11 @@ permissions: {}
 
 jobs:
   in-progress:
-    # Secrets aren't passed to PRs from forks or Dependabot, so skip forks.
-    if: github.event_name == 'issues' || !github.event.pull_request.head.repo.fork
+    # Secrets aren't passed to PRs from forks or Dependabot, so skip forks. An
+    # edit to a closed PR doesn't mean work has started, so only open PRs count.
+    if: >-
+      github.event_name == 'issues' ||
+      (github.event.pull_request.state == 'open' && !github.event.pull_request.head.repo.fork)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -95,7 +98,7 @@ jobs:
               echo "::warning::Couldn't read the boards of issue $issue; check PROJECT_TOKEN."
               continue
             fi
-            moves="$(jq -r --arg target "$STATUS" '
+            if ! moves="$(jq -r --arg target "$STATUS" '
                 .data.node
                 | select(.state == "OPEN")
                 | .projectItems.nodes[]
@@ -107,7 +110,11 @@ jobs:
                 | ($field.options | map(.id) | index($current)) as $from
                 | select($from == null or $from < $to)
                 | [.project.id, .id, $field.id, $field.options[$to].id, .project.title]
-                | @tsv' <<<"$board")"
+                | @tsv' <<<"$board")"; then
+              # A reply in a shape we don't expect: warn rather than fail the PR.
+              echo "::warning::Couldn't read the boards of issue $issue from GitHub's reply."
+              continue
+            fi
             if [[ -z "$moves" ]]; then
               echo "Issue $issue: closed, on no board with a \"$STATUS\" status, or already there or further."
               continue
