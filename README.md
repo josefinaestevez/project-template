@@ -101,7 +101,7 @@ ending with `/`, as in `/my-repo/`) and put the same prefix in those URLs.
   issues labelled `P0` (exploitable now or breaks the app), `P1` or `P2`, plus
   `blocked`; `scripts/apply-repo-settings.sh` creates these labels.
 - **Issues move on the project board by themselves:** when an issue is
-  assigned or a PR that closes it opens, `.github/workflows/project-status.yml`
+  assigned or an open PR that closes it opens, `.github/workflows/project-status.yml`
   sets its Status to In progress; the board's built-in workflows set Done when
   it closes. Claude sessions can't reach GitHub Projects (no GraphQL), so
   `CLAUDE.md` has them assign the issue instead. Each repo needs a
