@@ -52,4 +52,11 @@ Findings we keep from the other commands become GitHub issues labelled `P0`
 (exploitable now or breaks the app), `P1` or `P2`; fixes close them (`Closes #N`).
 `/code-review` findings are fixed in the PR itself, not filed as issues.
 
+When you start work on an issue, assign it to the person who asked, before the
+first commit (`gh api -X POST repos/{owner}/{repo}/issues/{n}/assignees -f 'assignees[]=<login>'`),
+and put `Closes #N` in the PR body. `.github/workflows/project-status.yml` then
+moves the issue to In progress on the project board, and the board moves it to
+Done when the PR merges. Don't try to set the board's Status yourself: Claude
+sessions can't reach GitHub Projects.
+
 Reports are saved in `docs/codebase-audit.md`, `docs/seo-audit.md` and `docs/qa/`.
