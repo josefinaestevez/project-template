@@ -13,7 +13,7 @@ commands for Nuxt, Next or plain JS. What differs is in `stacks/`.
 ```
 core/                   Every repo gets these
   .claude/commands/       /codebase-audit, /qa-app, /qa-feature, /readme, /seo-audit
-  .github/                dependabot.yml, CI, weekly link check, PR template
+  .github/                dependabot.yml, CI, weekly link check, project board status, PR template
   CLAUDE.md               Skeleton to fill in
   SECURITY.md             How to report a vulnerability privately
   .gitignore .prettierrc .prettierignore .nvmrc
@@ -100,6 +100,14 @@ ending with `/`, as in `/my-repo/`) and put the same prefix in those URLs.
 - **Issues are the backlog:** findings we keep from the Claude commands become
   issues labelled `P0` (exploitable now or breaks the app), `P1` or `P2`, plus
   `blocked`; `scripts/apply-repo-settings.sh` creates these labels.
+- **Issues move on the project board by themselves:** when an issue is
+  assigned or a PR that closes it opens, `.github/workflows/project-status.yml`
+  sets its Status to In progress; the board's built-in workflows set Done when
+  it closes. Claude sessions can't reach GitHub Projects (no GraphQL), so
+  `CLAUDE.md` has them assign the issue instead. Each repo needs a
+  `PROJECT_TOKEN` secret, a classic token with the `project` and `repo` scopes
+  (`gh secret set PROJECT_TOKEN -R OWNER/REPO`); `check-conformance.sh` lists
+  repos without it.
 - **Security:** secret scanning with push protection, CodeQL code scanning
   (default setup, no workflow file) and private vulnerability reporting (public
   repos only), which `SECURITY.md` points to. Third-party actions are pinned to a commit SHA, and

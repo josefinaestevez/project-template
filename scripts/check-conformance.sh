@@ -16,7 +16,8 @@
 #   --update replaces them)
 # Reported only: every other file in core/ that is missing or differs, since
 # repos may add to them (CI steps, ignores), and commands the template doesn't
-# have, and an About with no topics. CLAUDE.md is never compared. A repo that
+# have, an About with no topics, and a missing PROJECT_TOKEN secret (for
+# .github/workflows/project-status.yml). CLAUDE.md is never compared. A repo that
 # can't be read gets its own row.
 # Private repos skip the scanning checks (public-only for free), and classic
 # branch protection is noted rather than failed.
@@ -156,6 +157,11 @@ for repo in "${repos[@]}"; do
     while IFS= read -r name; do
       [[ -n "$name" && ! -e "$root/core/.claude/commands/$name" ]] && differs+=(".claude/commands/$name (not in the template)")
     done <<<"$names"
+  fi
+
+  # The project-status workflow needs this secret; only admins can list secrets.
+  if secrets="$(gh api "repos/$repo/actions/secrets?per_page=100" --jq '.secrets[].name' 2>/dev/null)"; then
+    grep -qx PROJECT_TOKEN <<<"$secrets" || differs+=("no PROJECT_TOKEN secret (project board isn't updated)")
   fi
 
   required="ok"
