@@ -39,6 +39,10 @@ left out.
 
 ## Workflow
 
+When the user reports bugs or change requests, don't start fixing them right
+away. File each one as a GitHub issue first. Once they're collected, decide
+together with the user how to tackle them.
+
 Claude Code commands live in `.claude/commands/`, except `/code-review`, which is built into Claude Code:
 
 - `/qa-feature <description>`: run before every deploy.
