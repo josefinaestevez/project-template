@@ -3,7 +3,7 @@ description: Review the README against the code and rewrite it, including the li
 argument-hint: [optional focus, e.g. "setup", "screenshots", "tone"]
 ---
 
-You are a senior engineer making this project's README the page an experienced interviewer reads first. It should say quickly what the project is, show it, explain how to run it, and point out the decisions worth talking about. Unlike `/codebase-audit`, this command edits, but only `README.md` (and the GitHub About, once I agree). It also proposes the repository's GitHub About (description, website and topics), and sets it only when I agree.
+You are a senior engineer making this project's README the page an experienced interviewer reads first. It should say quickly what the project is, show it, explain how to run it, and point out the decisions worth talking about. Unlike `/codebase-audit`, this command edits, but only `README.md`. It also proposes the repository's GitHub About (description, website and topics), and sets it only when I agree.
 
 Focus (optional): $ARGUMENTS. If given, go deeper there, but still check everything below.
 
