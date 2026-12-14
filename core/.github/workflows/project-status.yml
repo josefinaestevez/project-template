@@ -1,12 +1,14 @@
 name: Project status
 
 # Moves an issue to "In progress" on my GitHub Project board when work on it
-# starts: the issue is assigned, or a PR that closes it (`Closes #N`) opens.
+# starts: the issue is assigned, or a PR that closes it (`Closes #N`) opens or
+# gets that line in an edit.
 # The board's own built-in workflows move it to Done when the issue closes.
 #
 # Projects live outside the repo, so the workflow token can't reach them. It
 # needs the secret PROJECT_TOKEN: a classic token with the `project` and `repo`
-# scopes. Without it the job only prints a notice, so CI stays green.
+# scopes. Without it, or when GitHub refuses a call (an expired token), the job
+# prints a warning and passes: the board is never a reason for a red PR.
 # The status name defaults to "In progress"; set the repository variable
 # PROJECT_IN_PROGRESS_STATUS if the board calls it something else. An issue
 # already further along (In review, Done) is left where it is.
@@ -14,7 +16,7 @@ on:
   issues:
     types: [assigned]
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, edited]
 
 # The workflow token isn't used.
 permissions: {}
@@ -42,15 +44,24 @@ jobs:
             exit 0
           fi
 
-          if [[ "$EVENT" == "issues" ]]; then
-            issues="$ISSUE_ID"
-          else
-            issues="$(gh api graphql -F owner="$OWNER" -F repo="$REPO" -F n="$PR_NUMBER" -f query='
+          # String variables go with -f: -F would send an all-digit id as a number.
+          closing() {
+            gh api graphql -f owner="$OWNER" -f repo="$REPO" -F n="$PR_NUMBER" -f query='
               query($owner: String!, $repo: String!, $n: Int!) {
                 repository(owner: $owner, name: $repo) {
                   pullRequest(number: $n) { closingIssuesReferences(first: 25) { nodes { id } } }
                 }
-              }' --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[].id')"
+              }' --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[].id'
+          }
+          if [[ "$EVENT" == "issues" ]]; then
+            issues="$ISSUE_ID"
+          elif ! issues="$(closing)"; then
+            echo "::warning::Couldn't read the issues this PR closes; check PROJECT_TOKEN."
+            exit 0
+          elif [[ -z "$issues" ]]; then
+            # GitHub can link the closing keywords a moment after the PR opens.
+            sleep 10
+            issues="$(closing)" || issues=""
           fi
           if [[ -z "$issues" ]]; then
             echo "No issue to move: the PR doesn't close one."
@@ -61,7 +72,7 @@ jobs:
             # One line per board item that should move: project, item, field,
             # option, board title. Only open issues whose current status comes
             # before the target in the board's column order (or is empty).
-            moves="$(gh api graphql -F id="$issue" -f query='
+            if ! board="$(gh api graphql -f id="$issue" -f query='
               query($id: ID!) {
                 node(id: $id) {
                   ... on Issue {
@@ -80,7 +91,11 @@ jobs:
                     }
                   }
                 }
-              }' | jq -r --arg target "$STATUS" '
+              }')"; then
+              echo "::warning::Couldn't read the boards of issue $issue; check PROJECT_TOKEN."
+              continue
+            fi
+            moves="$(jq -r --arg target "$STATUS" '
                 .data.node
                 | select(.state == "OPEN")
                 | .projectItems.nodes[]
@@ -92,19 +107,22 @@ jobs:
                 | ($field.options | map(.id) | index($current)) as $from
                 | select($from == null or $from < $to)
                 | [.project.id, .id, $field.id, $field.options[$to].id, .project.title]
-                | @tsv')"
+                | @tsv' <<<"$board")"
             if [[ -z "$moves" ]]; then
               echo "Issue $issue: closed, on no board with a \"$STATUS\" status, or already there or further."
               continue
             fi
             while IFS=$'\t' read -r project item field option title; do
-              gh api graphql --silent -F project="$project" -F item="$item" -F field="$field" -F option="$option" -f query='
+              if gh api graphql --silent -f project="$project" -f item="$item" -f field="$field" -f option="$option" -f query='
                 mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
                   updateProjectV2ItemFieldValue(input: {
                     projectId: $project, itemId: $item, fieldId: $field,
                     value: { singleSelectOptionId: $option }
                   }) { projectV2Item { id } }
-                }'
-              echo "Issue $issue: moved to \"$STATUS\" on $title."
+                }'; then
+                echo "Issue $issue: moved to \"$STATUS\" on $title."
+              else
+                echo "::warning::Couldn't move issue $issue on $title."
+              fi
             done <<<"$moves"
           done

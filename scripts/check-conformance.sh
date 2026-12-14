@@ -162,6 +162,8 @@ for repo in "${repos[@]}"; do
   # The project-status workflow needs this secret; only admins can list secrets.
   if secrets="$(gh api "repos/$repo/actions/secrets?per_page=100" --jq '.secrets[].name' 2>/dev/null)"; then
     grep -qx PROJECT_TOKEN <<<"$secrets" || differs+=("no PROJECT_TOKEN secret (project board isn't updated)")
+  else
+    differs+=("PROJECT_TOKEN secret unknown (needs admin)")
   fi
 
   required="ok"
