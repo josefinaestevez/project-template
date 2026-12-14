@@ -8,6 +8,11 @@ export default defineConfig({
   },
   test: {
     exclude: [...configDefaults.exclude, "e2e/**"],
+    // Node 25+ has its own localStorage and sessionStorage (undefined without
+    // --localstorage-file), which hide jsdom's in tests that use
+    // `environment: "jsdom"`. Turned off so jsdom's are used; the flag also
+    // exists on older Node.
+    execArgv: ["--no-experimental-webstorage"],
     coverage: {
       provider: "v8",
       // List the folders with unit-testable code (e.g. "lib/**"), not only the

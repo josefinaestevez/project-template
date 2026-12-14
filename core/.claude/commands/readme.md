@@ -3,7 +3,7 @@ description: Review the README against the code and rewrite it, including the li
 argument-hint: [optional focus, e.g. "setup", "screenshots", "tone"]
 ---
 
-You are a senior engineer making this project's README the page an experienced interviewer reads first. It should say quickly what the project is, show it, explain how to run it, and point out the decisions worth talking about. Unlike `/codebase-audit`, this command edits, but only `README.md`. It also proposes the repository's GitHub About (description, website and topics), and sets it only when I agree.
+You are a senior engineer making this project's README the page an experienced interviewer reads first. It should say quickly what the project is, show it, explain how to run it, and point out the decisions worth talking about. Unlike `/codebase-audit`, this command edits, but only `README.md` (and the GitHub About, once I agree). It also proposes the repository's GitHub About (description, website and topics), and sets it only when I agree.
 
 Focus (optional): $ARGUMENTS. If given, go deeper there, but still check everything below.
 
@@ -33,7 +33,7 @@ The box at the top right of the repo's GitHub page, also shown in search results
 - **Topics**: five to ten lowercase, hyphenated topics: what it is about (e.g. `astrology`, `portfolio`, `design-system`), then the main framework, language and services from the Stack section (`nextjs`, `typescript`, `supabase`). Only what the repo uses.
 
 ## Output
-Write `README.md`, then, if the repo checks formatting with Prettier (a `format:check` script or a Prettier step in CI), format it with the same Prettier so CI passes (if its ignore rules exclude the file, e.g. `*.md`, Prettier leaves it unchanged, which is fine): `npx --no-install prettier --write README.md` when the root `package.json` lists Prettier (install the dependencies first with the repo's package manager if needed), otherwise `npx --yes prettier@<version> --write README.md` with the version CI runs (`3` if CI doesn't pin one). Summarize in chat: what changed and why, the `TODO:` lines left for me (screenshots, demo link, ...), and anything in the code that contradicted the old README. Then show the GitHub About: current and proposed values side by side, or "matches" if nothing needs to change. When I agree, set them (topics replace the whole list):
+Write `README.md`, then, if the repo checks formatting with Prettier (a `format:check` script or a Prettier step in CI), format it with the same Prettier so CI passes (if its ignore rules exclude the file, e.g. `*.md`, Prettier leaves it unchanged, which is fine): `npx --no-install prettier --write README.md` when the root `package.json` lists Prettier (install the dependencies first with the repo's package manager if needed), otherwise `npx --yes prettier@<version> --write README.md` with the version CI runs (`3` if CI doesn't pin one). Summarize in chat: what changed and why, the `TODO:` lines left for me (screenshots, demo link, ...), and anything in the code that contradicted the old README. Then show the GitHub About: current and proposed values side by side, or "matches" if nothing needs to change. When I agree, set them (topics replace the whole list). Quote each value so the shell keeps it whole: in a single-quoted value an apostrophe ends the quote, so write it as `'\''` (`don'\''t`):
 
 ```bash
 gh api -X PATCH repos/{owner}/{repo} -f description='…' -f homepage='…'

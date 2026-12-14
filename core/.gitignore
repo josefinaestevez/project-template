@@ -5,6 +5,12 @@ node_modules
 .env*
 !.env.example
 .DS_Store
+# Private keys and certificates (TLS, Apple .p8 sign-in keys, .p12 bundles):
+# keep them in a password manager, never in the repo.
+*.pem
+*.key
+*.p8
+*.p12
 /dist
 /coverage
 

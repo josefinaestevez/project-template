@@ -12,11 +12,15 @@ export default defineConfig({
   // Flows that need a backend (signed-in, database) get their own config.
   testIgnore: "signed-in/**",
   forbidOnly: isCI,
+  // One retry in CI marks a test as flaky in the report; failOnFlakyTests still
+  // fails the job, so flakes are not hidden and their traces get uploaded.
   retries: isCI ? 1 : 0,
+  failOnFlakyTests: isCI,
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : [["list"], ["html", { open: "never" }]],
   use: {
     baseURL,
     trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
