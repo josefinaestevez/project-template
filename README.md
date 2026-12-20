@@ -132,7 +132,7 @@ Create `stacks/<name>/` with the files that only that stack needs, and a
 `stack.json` listing its `scripts`, `engines` and `devDependencies` (not copied, only
 read by `bootstrap.sh`). Add a stack when a real project needs it, so every
 stack in here has been used at least once. Plain JS isn't here yet
-for that reason. `next` came from veyra and phase: what both repos share is in
+for that reason. `next` came from veyra and marea: what both repos share is in
 it, while Supabase/pgTAP jobs, signed-in e2e and the `@` path alias (`./src/*`
 in one, `./*` in the other) stay in each repo. The stack assumes `src/`; without it,
 change `paths` in `tsconfig.json`, the alias and `coverage.include` in
