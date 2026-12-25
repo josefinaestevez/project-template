@@ -25,6 +25,9 @@
 # Needs the gh CLI, logged in with admin rights on the repository.
 set -euo pipefail
 
+# shellcheck source=scripts/codeql-workflows.sh
+source "$(dirname "$0")/codeql-workflows.sh"
+
 usage() {
   echo "Usage: $0 OWNER/REPO [--checks check,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]" >&2
   echo "       $0 [--checks ...] [--check NAME]... --print-checks   (print the parsed check names; no GitHub calls)" >&2
@@ -203,45 +206,12 @@ else
 fi
 
 # Default setup makes the uploads of a repo's own CodeQL workflow fail, so a
-# repo with one is left alone: an active workflow that is named after CodeQL or
-# runs its action, or past CodeQL analyses from a workflow file (default setup's
-# own key is dynamic/...). Prints those workflows, one per line, and fails if
-# GitHub couldn't be asked, since guessing "none" could break a repo's scanning.
-own_codeql_workflows() {
-  local paths path content analyses errors
-  # gh prints an error body on stdout, so an answer counts only if the call worked.
-  paths="$(gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
-    --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/"))) | .path')" || return 1
-  errors="$(mktemp)"
-  while IFS= read -r path; do
-    [[ -n "$path" ]] || continue
-    if grep -qi codeql <<<"$path"; then
-      echo "$path"
-    elif content="$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$repo/contents/$path" 2>"$errors")"; then
-      if grep -Eq 'github/codeql-action/(init|analyze)@' <<<"$content"; then echo "$path"; fi
-    elif ! grep -q "HTTP 404" "$errors"; then # 404: not on the default branch
-      cat "$errors" >&2
-      rm -f "$errors"
-      return 1
-    fi
-  done <<<"$paths"
-  if analyses="$(gh api "repos/$repo/code-scanning/analyses?tool_name=CodeQL&per_page=100" \
-    --jq '.[].analysis_key | select(startswith(".github/")) | sub(":.*"; "")' 2>"$errors")"; then
-    echo "$analyses"
-  elif ! grep -q "no analysis found" "$errors"; then # what a new repo answers
-    cat "$errors" >&2
-    rm -f "$errors"
-    return 1
-  fi
-  rm -f "$errors"
-}
-
+# repo with one is left alone.
 echo "Code scanning (CodeQL default setup)"
-if ! own_codeql="$(own_codeql_workflows)"; then
+if ! own_codeql="$(own_codeql_workflows "$repo")"; then
   echo "  not applied: couldn't check whether the repo has its own CodeQL workflow" >&2
   warnings=$((warnings + 1))
 else
-  own_codeql="$(sort -u <<<"$own_codeql" | sed '/^$/d')"
   if [[ -n "$own_codeql" ]]; then
     echo "  skipped: the repo has its own CodeQL workflow (${own_codeql//$'\n'/, })"
   else
