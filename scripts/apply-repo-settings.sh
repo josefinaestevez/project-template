@@ -203,21 +203,51 @@ else
 fi
 
 # Default setup makes the uploads of a repo's own CodeQL workflow fail, so a
-# repo with one is left alone: an active workflow named after CodeQL, or past
-# CodeQL analyses from a workflow file (default setup's own key is dynamic/...).
+# repo with one is left alone: an active workflow that is named after CodeQL or
+# runs its action, or past CodeQL analyses from a workflow file (default setup's
+# own key is dynamic/...). Prints those workflows, one per line, and fails if
+# GitHub couldn't be asked, since guessing "none" could break a repo's scanning.
+own_codeql_workflows() {
+  local paths path content analyses errors
+  # gh prints an error body on stdout, so an answer counts only if the call worked.
+  paths="$(gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
+    --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/"))) | .path')" || return 1
+  errors="$(mktemp)"
+  while IFS= read -r path; do
+    [[ -n "$path" ]] || continue
+    if grep -qi codeql <<<"$path"; then
+      echo "$path"
+    elif content="$(gh api -H "Accept: application/vnd.github.raw+json" "repos/$repo/contents/$path" 2>"$errors")"; then
+      if grep -Eq 'github/codeql-action/(init|analyze)@' <<<"$content"; then echo "$path"; fi
+    elif ! grep -q "HTTP 404" "$errors"; then # 404: not on the default branch
+      cat "$errors" >&2
+      rm -f "$errors"
+      return 1
+    fi
+  done <<<"$paths"
+  if analyses="$(gh api "repos/$repo/code-scanning/analyses?tool_name=CodeQL&per_page=100" \
+    --jq '.[].analysis_key | select(startswith(".github/")) | sub(":.*"; "")' 2>"$errors")"; then
+    echo "$analyses"
+  elif ! grep -q "no analysis found" "$errors"; then # what a new repo answers
+    cat "$errors" >&2
+    rm -f "$errors"
+    return 1
+  fi
+  rm -f "$errors"
+}
+
 echo "Code scanning (CodeQL default setup)"
-own_codeql="$(
-  gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
-    --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path'
-  gh api "repos/$repo/code-scanning/analyses?tool_name=CodeQL&per_page=100" \
-    --jq '.[].analysis_key | select(startswith(".github/")) | sub(":.*"; "")' 2>/dev/null || true
-)"
-own_codeql="$(sort -u <<<"$own_codeql" | sed '/^$/d')"
-if [[ -n "$own_codeql" ]]; then
-  echo "  skipped: the repo has its own CodeQL workflow (${own_codeql//$'\n'/, })"
+if ! own_codeql="$(own_codeql_workflows)"; then
+  echo "  not applied: couldn't check whether the repo has its own CodeQL workflow" >&2
+  warnings=$((warnings + 1))
 else
-  optional_api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured
-  $dry_run || echo "  set up in the background; results appear on the repo's Security tab"
+  own_codeql="$(sort -u <<<"$own_codeql" | sed '/^$/d')"
+  if [[ -n "$own_codeql" ]]; then
+    echo "  skipped: the repo has its own CodeQL workflow (${own_codeql//$'\n'/, })"
+  else
+    optional_api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured
+    $dry_run || echo "  set up in the background; results appear on the repo's Security tab"
+  fi
 fi
 
 if [[ $warnings -gt 0 ]]; then
