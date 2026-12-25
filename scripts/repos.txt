@@ -5,3 +5,4 @@ josefinaestevez/jochi-portfolio
 josefinaestevez/work-portfolio
 josefinaestevez/veyra
 josefinaestevez/marea
+josefinaestevez/astrology
