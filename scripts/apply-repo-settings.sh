@@ -25,6 +25,9 @@
 # Needs the gh CLI, logged in with admin rights on the repository.
 set -euo pipefail
 
+# shellcheck source=scripts/codeql-workflows.sh
+source "$(dirname "$0")/codeql-workflows.sh"
+
 usage() {
   echo "Usage: $0 OWNER/REPO [--checks check,lighthouse|none] [--check NAME]... [--allow-actions-prs] [--dry-run]" >&2
   echo "       $0 [--checks ...] [--check NAME]... --print-checks   (print the parsed check names; no GitHub calls)" >&2
@@ -203,21 +206,18 @@ else
 fi
 
 # Default setup makes the uploads of a repo's own CodeQL workflow fail, so a
-# repo with one is left alone: an active workflow named after CodeQL, or past
-# CodeQL analyses from a workflow file (default setup's own key is dynamic/...).
+# repo with one is left alone.
 echo "Code scanning (CodeQL default setup)"
-own_codeql="$(
-  gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
-    --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path'
-  gh api "repos/$repo/code-scanning/analyses?tool_name=CodeQL&per_page=100" \
-    --jq '.[].analysis_key | select(startswith(".github/")) | sub(":.*"; "")' 2>/dev/null || true
-)"
-own_codeql="$(sort -u <<<"$own_codeql" | sed '/^$/d')"
-if [[ -n "$own_codeql" ]]; then
-  echo "  skipped: the repo has its own CodeQL workflow (${own_codeql//$'\n'/, })"
+if ! own_codeql="$(own_codeql_workflows "$repo")"; then
+  echo "  not applied: couldn't check whether the repo has its own CodeQL workflow" >&2
+  warnings=$((warnings + 1))
 else
-  optional_api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured
-  $dry_run || echo "  set up in the background; results appear on the repo's Security tab"
+  if [[ -n "$own_codeql" ]]; then
+    echo "  skipped: the repo has its own CodeQL workflow (${own_codeql//$'\n'/, })"
+  else
+    optional_api -X PATCH "repos/$repo/code-scanning/default-setup" -f state=configured
+    $dry_run || echo "  set up in the background; results appear on the repo's Security tab"
+  fi
 fi
 
 if [[ $warnings -gt 0 ]]; then

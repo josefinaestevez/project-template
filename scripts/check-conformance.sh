@@ -28,6 +28,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=scripts/codeql-workflows.sh
+source "$root/scripts/codeql-workflows.sh"
 command -v gh >/dev/null || { echo "gh CLI not found" >&2; exit 1; }
 
 repos=("$@")
@@ -118,9 +120,9 @@ for repo in "${repos[@]}"; do
       codeql="unknown"
     fi
     if [[ "$codeql" != "configured" ]]; then
-      own="$(gh api --paginate "repos/$repo/actions/workflows?per_page=100" \
-        --jq '.workflows[] | select(.state == "active" and (.path | startswith(".github/")) and (.path | test("codeql"; "i"))) | .path' 2>/dev/null || true)"
-      if [[ -z "$own" ]]; then
+      if ! own="$(own_codeql_workflows "$repo" 2>/dev/null)"; then
+        fail "can't check CodeQL workflows"
+      elif [[ -z "$own" ]]; then
         if [[ "$codeql" == "unknown" ]]; then admin "CodeQL"; else fail "no CodeQL"; fi
       fi
     fi
